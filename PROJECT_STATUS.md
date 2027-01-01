@@ -22,5 +22,5 @@ Spend: none
 
 ## Testing and release
 - [ ] Shared CI installed and green (w:1)
-- [ ] ModJS global and KubeJS support (w:3)
+- [x] ModJS global and KubeJS support (w:3)
 - [ ] First beta on CurseForge (w:1)

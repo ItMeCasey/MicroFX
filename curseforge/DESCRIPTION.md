@@ -40,6 +40,8 @@ Dust under your feet, foam along the shore, mist below waterfalls, sparks on you
 
 Every effect has its own switch, count, density (tightness for item effects), speed, particle size and range, all in the in-game config screen with a description on hover.
 
+Scripts can switch effects, give items their own and stop an effect from playing.
+
 &nbsp;
 
 ![FAQ](https://raw.githubusercontent.com/ItMeCasey/MicroFX/main/branding/banners/h_faq.png)

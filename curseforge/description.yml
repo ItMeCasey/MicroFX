@@ -24,6 +24,8 @@ sections:
     title: Settings
     text: |
       Every effect has its own switch, count, density (tightness for item effects), speed, particle size and range, all in the in-game config screen with a description on hover.
+
+      Scripts can switch effects, give items their own and stop an effect from playing.
 faq:
   - ["Does the server need it?", "No. MicroFX is client side only."]
   - ["Does it add items or blocks?", "No, it only adds particles."]

@@ -3,6 +3,7 @@ package com.itmecasey.microfx.core.effect;
 import com.itmecasey.microfx.core.config.MicroFxConfig;
 import com.itmecasey.microfx.core.pool.Kind;
 import com.itmecasey.microfx.core.pool.Priority;
+import com.itmecasey.microfx.script.ScriptState;
 
 import java.util.Arrays;
 
@@ -44,7 +45,8 @@ public final class SparkEffect implements ClientMicroEffect {
         boolean rapid = positions[slot] == position && now - toggled[slot] <= config.minToggleWindowTicks();
         positions[slot] = position;
         toggled[slot] = now;
-        if (!rapid || !engine.culler.visible(blockX + 0.5, blockY + 0.2, blockZ + 0.5, config.maxDistance())) {
+        if (!rapid || !engine.culler.visible(blockX + 0.5, blockY + 0.2, blockZ + 0.5, config.maxDistance())
+                || !ScriptState.allow(id(), blockX + 0.5, blockY + 0.2, blockZ + 0.5)) {
             return;
         }
         int sparks = engine.count(6 * config.density());

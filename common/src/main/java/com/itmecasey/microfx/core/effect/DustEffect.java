@@ -3,6 +3,7 @@ package com.itmecasey.microfx.core.effect;
 import com.itmecasey.microfx.core.config.MicroFxConfig;
 import com.itmecasey.microfx.core.pool.Kind;
 import com.itmecasey.microfx.core.pool.Priority;
+import com.itmecasey.microfx.script.ScriptState;
 
 import java.util.Arrays;
 import java.util.function.IntSupplier;
@@ -98,7 +99,8 @@ public final class DustEffect implements ClientMicroEffect {
         boolean skid = grounded && best - speed >= config.minDeceleration();
         boolean burst = (skid || landed) && gameTime >= quietUntil[slot];
         boolean stride = !burst && grounded && speed > WALKING && gameTime >= nextStride[slot];
-        if (!(burst || stride) || !engine.culler.visible(x, y, z, config.maxDistance())) {
+        if (!(burst || stride) || !engine.culler.visible(x, y, z, config.maxDistance())
+                || !ScriptState.allow(id(), x, y, z)) {
             return;
         }
         if (burst) {

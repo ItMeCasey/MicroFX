@@ -3,6 +3,7 @@ package com.itmecasey.microfx.neoforge.client;
 import com.itmecasey.microfx.ModInfo;
 import com.itmecasey.microfx.core.aura.AuraCatalog;
 import com.itmecasey.microfx.core.aura.AuraStyle;
+import com.itmecasey.microfx.script.ScriptState;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -37,6 +38,12 @@ final class ItemAuras {
     AuraStyle style(ItemStack stack) {
         if (stack.isEmpty()) {
             return null;
+        }
+        if (ScriptState.hasItemOverrides()) {
+            String chosen = ScriptState.itemEffect(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+            if (chosen != null) {
+                return ScriptState.style(chosen);
+            }
         }
         for (AuraStyle style : STYLES) {
             if (stack.is(tags[style.ordinal()])) {

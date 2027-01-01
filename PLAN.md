@@ -68,9 +68,9 @@ Subtle but clearly visible in normal play. Small pixel-sized quads. Dust matches
 
 ## Compatibility (required for the first release)
 
-- [ ] BEI, JEI, REI, EMI (whatever this Minecraft version and loader has), or "adds no items, blocks, fluids or recipes"
-- [ ] SMWTI or Jade, or "adds no blocks or entities"
-- [ ] ModJS global, then the KubeJS bridge and datapack JSON
+- [x] BEI, JEI, REI, EMI: adds no items, blocks, fluids or recipes
+- [x] SMWTI or Jade: adds no blocks or entities
+- [x] ModJS global (client and startup scripts, `docs/scripting.md`), the KubeJS helper bridge (no KubeJS build for 26.3) and item tags; no recipes or drop tables
 
 ## Added after the first playtest (2027-01-01)
 

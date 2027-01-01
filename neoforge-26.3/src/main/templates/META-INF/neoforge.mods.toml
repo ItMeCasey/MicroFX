@@ -34,3 +34,10 @@ config="microfx.mixins.json"
     versionRange="[${barelycore_version},)"
     ordering="AFTER"
     side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="modjs"
+    type="optional"
+    versionRange="[0,)"
+    ordering="BEFORE"
+    side="CLIENT"

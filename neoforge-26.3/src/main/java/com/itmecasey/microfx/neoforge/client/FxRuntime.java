@@ -9,6 +9,8 @@ import com.itmecasey.microfx.core.effect.DustEffect;
 import com.itmecasey.microfx.core.effect.FoamEffect;
 import com.itmecasey.microfx.core.effect.FxEngine;
 import com.itmecasey.microfx.core.effect.SparkEffect;
+import com.itmecasey.microfx.core.pool.Kind;
+import com.itmecasey.microfx.script.ScriptState;
 import com.itmecasey.microfx.neoforge.client.mixin.ParticleAccessor;
 import com.itmecasey.microfx.neoforge.client.mixin.QuadParticleAccessor;
 import net.minecraft.client.Minecraft;
@@ -73,6 +75,14 @@ public final class FxRuntime implements ViewTest {
 
     public FxEngine engine() {
         return engine;
+    }
+
+    int liveParticles() {
+        int live = 0;
+        for (byte kind = Kind.DUST; kind <= Kind.MOTE; kind++) {
+            live += engine.pool.live(kind);
+        }
+        return live;
     }
 
     public int foamSeams() {
@@ -165,7 +175,8 @@ public final class FxRuntime implements ViewTest {
                 || !(minecraft.hitResult instanceof BlockHitResult hit) || !hit.getBlockPos().equals(pos)
                 || !minecraft.options.keyAttack.isDown()
                 || !engine.culler.visible(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
-                        config.directionalDebris().maxDistance(), 1.0)) {
+                        config.directionalDebris().maxDistance(), 1.0)
+                || !ScriptState.allow("directional_debris", pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5)) {
             return;
         }
         brokenFace = hit.getDirection();

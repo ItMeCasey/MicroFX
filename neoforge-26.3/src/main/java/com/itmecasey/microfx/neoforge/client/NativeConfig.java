@@ -4,6 +4,7 @@ import com.itmecasey.barelycore.api.config.BarelyCoreConfigs;
 import com.itmecasey.microfx.ModInfo;
 import com.itmecasey.microfx.core.aura.AuraStyle;
 import com.itmecasey.microfx.core.config.MicroFxConfig;
+import com.itmecasey.microfx.script.ScriptState;
 
 import java.util.function.Supplier;
 
@@ -62,6 +63,12 @@ final class NativeConfig implements MicroFxConfig {
             b.pop();
         }
         b.register();
+        d.name = "ground_dust";
+        s.name = "redstone_sparks";
+        f.name = "water_foam";
+        x.name = "directional_debris";
+        ((Shared) cave).name = "cave_dust";
+        ((Shared) mist).name = "waterfall_mist";
 
         class DustValues extends Shared implements Dust {
             DustValues() { super(d); }
@@ -99,7 +106,7 @@ final class NativeConfig implements MicroFxConfig {
     public Debris directionalDebris() { return debris; }
     public Module caveDust() { return cave; }
     public Module waterfallMist() { return mist; }
-    public boolean itemEffects() { return auraOn.get(); }
+    public boolean itemEffects() { return ScriptState.enabled("item_effects", auraOn.get()); }
     public Module itemAura(AuraStyle style) { return auras[style.ordinal()]; }
 
     /** The settings every effect has. Sizes are stored in tenths of a pixel so that they are sliders. */
@@ -107,6 +114,8 @@ final class NativeConfig implements MicroFxConfig {
         private final Supplier<Boolean> on;
         private final Supplier<Integer> distance, count, thickness, pace, smallest, largest;
         private final int countStep;
+        /** The effect's name to scripts; item effects are switched together. */
+        String name = "item_effects";
 
         Shared(BarelyCoreConfigs.Builder b, int range, int number, int step, int thick, int small, int large) {
             countStep = step;
@@ -139,9 +148,10 @@ final class NativeConfig implements MicroFxConfig {
             smallest = other.smallest;
             largest = other.largest;
             countStep = other.countStep;
+            name = other.name;
         }
 
-        public boolean enabled() { return on.get(); }
+        public boolean enabled() { return ScriptState.enabled(name, on.get()); }
         public double maxDistance() { return distance.get(); }
         public double density() { return thickness.get() / 100.0; }
         public double speed() { return pace.get() / 100.0; }
