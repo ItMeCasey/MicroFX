@@ -3,6 +3,7 @@ package com.itmecasey.microfx.core.effect;
 import com.itmecasey.microfx.core.config.MicroFxConfig;
 import com.itmecasey.microfx.core.pool.Kind;
 import com.itmecasey.microfx.core.pool.Priority;
+import com.itmecasey.microfx.script.ScriptState;
 
 /**
  * Foam where surface water meets a solid block, and mist at the foot of waterfalls. One scan of the area around the
@@ -178,6 +179,9 @@ public final class FoamEffect implements ClientMicroEffect {
                 if (!engine.culler.visible(px, py, pz, config.maxDistance())) {
                     break;
                 }
+                if (!ScriptState.allow("water_foam", px, py, pz)) {
+                    continue;
+                }
                 int alpha = 150 + (int) (engine.random() * 90);
                 share--;
                 engine.spawn(config, Priority.FOAM, Kind.FOAM, px, py, pz,
@@ -188,7 +192,8 @@ public final class FoamEffect implements ClientMicroEffect {
     }
 
     private int spray(int x, double y, int z, int share) {
-        if (!mist.enabled() || !engine.culler.visible(x + 0.5, y, z + 0.5, mist.maxDistance())) {
+        if (!mist.enabled() || !engine.culler.visible(x + 0.5, y, z + 0.5, mist.maxDistance())
+                || !ScriptState.allow("waterfall_mist", x + 0.5, y, z + 0.5)) {
             return 0;
         }
         int used = Math.min(share, engine.count(4 * mist.density()));

@@ -17,11 +17,14 @@ import net.neoforged.neoforge.common.NeoForge;
 @Mod(value = ModInfo.ID, dist = Dist.CLIENT)
 public final class MicroFxClient {
     public MicroFxClient(IEventBus modBus) {
-        FxRuntime runtime = new FxRuntime(new NativeConfig());
+        NativeConfig config = new NativeConfig();
+        FxRuntime runtime = new FxRuntime(config);
         FxRuntime.instance = runtime;
         FxRenderer renderer = new FxRenderer(runtime);
 
         ScriptState.liveSource(runtime::liveParticles);
+        ItemAuras items = new ItemAuras();
+        ScriptState.readSources(config::configured, items::styleName);
         ModJsBridge.install();
         KubeJsBridge.install(FMLPaths.GAMEDIR.get());
 

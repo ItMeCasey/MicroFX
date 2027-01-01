@@ -65,6 +65,19 @@ class ScriptTest {
     }
 
     @Test
+    void clientBeatsStartupReadsWorkAndABrokenListenerIsDropped() {
+        ScriptState.readSources(effect -> true, item -> "rarity_rare");
+        run(ScriptType.STARTUP, "MicroFX.setEnabled('water_foam', false)");
+        assertEquals(false, run(ScriptType.CLIENT, "MicroFX.isEnabled('water_foam')"));
+        run(ScriptType.CLIENT, "MicroFX.setEnabled('water_foam', true);"
+                + "var n = 0; MicroFX.on('cave_dust', function () { n++; throw new Error('boom'); });");
+        assertTrue(ScriptState.enabled("water_foam", false));
+        assertTrue(ScriptState.allow("cave_dust", 0, 0, 0));
+        assertTrue(ScriptState.allow("cave_dust", 0, 0, 0));
+        assertEquals("rarity_rare", run(ScriptType.CLIENT, "MicroFX.effectOf('minecraft:stick')"));
+    }
+
+    @Test
     void serverScriptsGetNothingAndWithoutModJsNothingHappens() {
         assertEquals("undefined", run(ScriptType.SERVER, "typeof MicroFX"));
         ClassLoader without = new ClassLoader(getClass().getClassLoader()) {

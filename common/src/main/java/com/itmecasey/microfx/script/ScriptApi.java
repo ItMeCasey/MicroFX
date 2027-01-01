@@ -25,6 +25,21 @@ public final class ScriptApi {
         return ScriptState.liveParticles();
     }
 
+    /** Whether an effect is on right now, from the settings and any script. */
+    public boolean isEnabled(String effect) {
+        return ScriptState.isEnabled(effect);
+    }
+
+    /** The style an item shows: a script's choice, else its own or its rarity's; null for none or an unknown item. */
+    public String effectOf(String item) {
+        return ScriptState.effectOf(item);
+    }
+
+    /** Drops everything set through this object's script type. */
+    public void reset() {
+        ScriptState.clear(type);
+    }
+
     /** Switches an effect over the player's setting until the scripts reload. Nothing is saved. */
     public boolean setEnabled(String effect, boolean on) {
         return ScriptState.setEnabled(type, effect, on);
@@ -45,7 +60,7 @@ public final class ScriptApi {
         return ScriptState.itemEffect(item);
     }
 
-    /** Listens for ground_dust, redstone_sparks or directional_debris; return false to stop it. */
+    /** Listens for any world effect; return false to stop it this time. */
     public boolean on(String effect, ScriptState.Listener listener) {
         return ScriptState.on(type, effect, listener);
     }

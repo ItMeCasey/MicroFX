@@ -16,8 +16,10 @@ public final class KubeJsBridge {
     /** What the KubeJS helper script reaches. */
     public static final ScriptApi API = new ScriptApi("KUBEJS");
 
-    static final String SCRIPT = "// Written by MicroFX. This file is never overwritten.\n"
-            + "global.MicroFX = Java.loadClass('com.itmecasey.microfx.script.KubeJsBridge').API\n";
+    static final String SCRIPT = "// priority: 10000\n"
+            + "// Written by MicroFX. This file is never overwritten.\n"
+            + "global.MicroFX = Java.loadClass('com.itmecasey.microfx.script.KubeJsBridge').API\n"
+            + "global.MicroFX.reset()\n";
 
     private KubeJsBridge() {
     }

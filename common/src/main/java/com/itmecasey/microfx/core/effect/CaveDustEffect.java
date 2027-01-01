@@ -3,6 +3,7 @@ package com.itmecasey.microfx.core.effect;
 import com.itmecasey.microfx.core.config.MicroFxConfig;
 import com.itmecasey.microfx.core.pool.Kind;
 import com.itmecasey.microfx.core.pool.Priority;
+import com.itmecasey.microfx.script.ScriptState;
 
 /** Specks hanging in the air underground, picked at random around the camera. */
 public final class CaveDustEffect implements ClientMicroEffect {
@@ -39,7 +40,8 @@ public final class CaveDustEffect implements ClientMicroEffect {
             double y = engine.culler.cameraY() + (engine.random() - 0.5) * range;
             double z = engine.culler.cameraZ() + (engine.random() - 0.5) * 2 * range;
             if (!engine.culler.visible(x, y, z, range)
-                    || !world.isCaveAir((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z))) {
+                    || !world.isCaveAir((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z))
+                    || !ScriptState.allow(id(), x, y, z)) {
                 continue;
             }
             engine.spawn(config, Priority.FOAM, Kind.MOTE, x, y, z,

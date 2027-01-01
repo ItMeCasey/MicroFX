@@ -22,15 +22,18 @@ MicroFX.setEnabled('cave_dust', false)
 | Call | What it does |
 | --- | --- |
 | `effects()` | The effects that can be switched. |
+| `isEnabled(effect)` | Whether an effect is on now. |
+| `effectOf(item)` | The style an item shows, or null. |
+| `reset()` | Drops what this script type set. |
 | `setEnabled(effect, on)` | Switches an effect over the player's setting until the scripts reload. Nothing is saved. |
-| `on(effect, function (event))` | Runs before `ground_dust`, `redstone_sparks` or `directional_debris` plays. Return `false` to stop it. The event has `effect`, `x`, `y`, `z`. |
+| `on(effect, function (event))` | Runs before `ground_dust`, `redstone_sparks`, `water_foam`, `cave_dust`, `waterfall_mist` or `directional_debris` plays. Return `false` to stop it. The event has `effect`, `x`, `y`, `z`. |
 | `itemStyles()` | The effects an item can be given. |
 | `setItemEffect(item, style)` | Gives an item (`namespace:path`) a style, or `none`. |
 | `clearItemEffect(item)` | Takes that back. |
 | `itemEffect(item)` | What a script set, or null. |
 | `liveParticles()` | World effect particles alive right now. |
 
-Unknown names return `false` and are logged. A listener that throws is logged and ignored. Reloading scripts drops what they set.
+Unknown names return `false` and are logged. A listener that throws is logged and removed. A client script wins over a startup script. Reloading scripts drops what they set.
 
 ## KubeJS
 

@@ -99,14 +99,17 @@ public final class DustEffect implements ClientMicroEffect {
         boolean skid = grounded && best - speed >= config.minDeceleration();
         boolean burst = (skid || landed) && gameTime >= quietUntil[slot];
         boolean stride = !burst && grounded && speed > WALKING && gameTime >= nextStride[slot];
-        if (!(burst || stride) || !engine.culler.visible(x, y, z, config.maxDistance())
-                || !ScriptState.allow(id(), x, y, z)) {
+        if (!(burst || stride) || !engine.culler.visible(x, y, z, config.maxDistance())) {
             return;
         }
         if (burst) {
             quietUntil[slot] = gameTime + COOLDOWN;
         }
         nextStride[slot] = gameTime + STRIDE;
+        // Asked after the waits are set, so that a refused puff is not asked about again next tick.
+        if (!ScriptState.allow(id(), x, y, z)) {
+            return;
+        }
         int color = pale(ground.getAsInt());
         int puffs = engine.count((landed ? 24 : burst ? 16 : 4) * config.density());
         for (int i = 0; i < puffs; i++) {

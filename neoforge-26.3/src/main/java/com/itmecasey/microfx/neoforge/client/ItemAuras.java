@@ -27,6 +27,8 @@ final class ItemAuras {
     /** Looked up once per item; empty for none. */
     private final Map<Item, Optional<AuraStyle>> known = new IdentityHashMap<>();
 
+    private final Map<Item, String> ids = new IdentityHashMap<>();
+
     ItemAuras() {
         for (AuraStyle style : STYLES) {
             tags[style.ordinal()] = TagKey.create(Registries.ITEM,
@@ -40,7 +42,8 @@ final class ItemAuras {
             return null;
         }
         if (ScriptState.hasItemOverrides()) {
-            String chosen = ScriptState.itemEffect(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+            String chosen = ScriptState.itemEffect(ids.computeIfAbsent(stack.getItem(),
+                    item -> BuiltInRegistries.ITEM.getKey(item).toString()));
             if (chosen != null) {
                 return ScriptState.style(chosen);
             }
@@ -63,6 +66,16 @@ final class ItemAuras {
         }
         // Anything another mod adds above these gets the grandest.
         return rarity == Rarity.UNCOMMON ? AuraStyle.UNCOMMON : rarity == Rarity.RARE ? AuraStyle.RARE : AuraStyle.EPIC;
+    }
+
+    /** The style an item id shows without any script, or null. */
+    String styleName(String id) {
+        Identifier key = Identifier.tryParse(id);
+        if (key == null || !BuiltInRegistries.ITEM.containsKey(key)) {
+            return null;
+        }
+        AuraStyle style = style(new ItemStack(BuiltInRegistries.ITEM.getValue(key)));
+        return style == null ? null : style.key();
     }
 
     static boolean isLong(ItemStack stack) {

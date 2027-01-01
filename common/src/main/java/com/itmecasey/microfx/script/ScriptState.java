@@ -7,6 +7,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.IntSupplier;
+import java.util.function.Predicate;
+import java.util.function.UnaryOperator;
 import java.util.logging.Logger;
 
 /**
@@ -19,12 +21,25 @@ public final class ScriptState {
     public static final List<String> EFFECTS = List.of("ground_dust", "redstone_sparks", "water_foam", "cave_dust",
             "waterfall_mist", "directional_debris", "item_effects");
     /** The effects a script can listen to and cancel. */
-    public static final List<String> EVENTS = List.of("ground_dust", "redstone_sparks", "directional_debris");
+    public static final List<String> EVENTS = List.of("ground_dust", "redstone_sparks", "water_foam", "cave_dust",
+            "waterfall_mist", "directional_debris");
+    /** Who wins when two script types set the same thing: the one loaded for the client, then startup. */
+    private static final String[] ORDER = {"CLIENT", "KUBEJS", "STARTUP"};
     /** An item override that means no effect at all. */
     public static final String NONE = "none";
 
     private static final Map<String, Layer> LAYERS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<String, AuraStyle> STYLES = new HashMap<>();
     private static volatile IntSupplier live = () -> 0;
+    private static volatile Predicate<String> settings = effect -> false;
+    private static volatile UnaryOperator<String> items = item -> null;
+    private static volatile boolean itemOverrides;
+
+    static {
+        for (AuraStyle style : AuraStyle.values()) {
+            STYLES.put(style.key(), style);
+        }
+    }
 
     private ScriptState() {
     }
@@ -60,10 +75,34 @@ public final class ScriptState {
     /** Forgets everything one script type registered; called when its scripts reload. */
     public static synchronized void clear(String type) {
         LAYERS.remove(type);
+        countItems();
+    }
+
+    private static void countItems() {
+        boolean any = false;
+        for (Layer layer : LAYERS.values()) {
+            any |= !layer.items.isEmpty();
+        }
+        itemOverrides = any;
     }
 
     public static void liveSource(IntSupplier source) {
         live = source;
+    }
+
+    /** Where reads come from: the player's settings by effect, and the effect an item id ends up with. */
+    public static void readSources(Predicate<String> enabled, UnaryOperator<String> itemStyle) {
+        settings = enabled;
+        items = itemStyle;
+    }
+
+    static boolean isEnabled(String effect) {
+        return EFFECTS.contains(effect) && enabled(effect, settings.test(effect));
+    }
+
+    static String effectOf(String item) {
+        String chosen = itemEffect(item);
+        return chosen != null ? chosen : items.apply(item);
     }
 
     static int liveParticles() {
@@ -84,7 +123,11 @@ public final class ScriptState {
         if (LAYERS.isEmpty()) {
             return configured;
         }
-        for (Layer layer : LAYERS.values()) {
+        for (String type : ORDER) {
+            Layer layer = LAYERS.get(type);
+            if (layer == null) {
+                continue;
+            }
             Boolean on = layer.enabled.get(effect);
             if (on != null) {
                 return on;
@@ -99,26 +142,25 @@ public final class ScriptState {
             return false;
         }
         layer(type).items.put(item, style);
+        itemOverrides = true;
         return true;
     }
 
     static synchronized boolean clearItemEffect(String type, String item) {
-        return layer(type).items.remove(item) != null;
+        boolean removed = layer(type).items.remove(item) != null;
+        countItems();
+        return removed;
     }
 
     public static boolean hasItemOverrides() {
-        for (Layer layer : LAYERS.values()) {
-            if (!layer.items.isEmpty()) {
-                return true;
-            }
-        }
-        return false;
+        return itemOverrides;
     }
 
     /** The script's choice for an item id: a style's name, {@link #NONE}, or null when no script chose. */
     public static String itemEffect(String item) {
-        for (Layer layer : LAYERS.values()) {
-            String style = layer.items.get(item);
+        for (String type : ORDER) {
+            Layer layer = LAYERS.get(type);
+            String style = layer == null ? null : layer.items.get(item);
             if (style != null) {
                 return style;
             }
@@ -127,12 +169,7 @@ public final class ScriptState {
     }
 
     public static AuraStyle style(String name) {
-        for (AuraStyle style : AuraStyle.values()) {
-            if (style.key().equals(name)) {
-                return style;
-            }
-        }
-        return null;
+        return STYLES.get(name);
     }
 
     static List<String> styles() {
@@ -173,11 +210,23 @@ public final class ScriptState {
                     if (Boolean.FALSE.equals(listener.handle(event))) {
                         allowed = false;
                     }
-                } catch (RuntimeException | LinkageError e) {
-                    LOG.warning("MicroFX script: a " + effect + " listener failed: " + e);
+                } catch (VirtualMachineError e) {
+                    if (!(e instanceof StackOverflowError)) {
+                        throw e;
+                    }
+                    drop(found, listener, effect, e);
+                } catch (Throwable e) {
+                    // Also ModJS's time limit, which is an Error.
+                    drop(found, listener, effect, e);
                 }
             }
         }
         return allowed;
+    }
+
+    /** A listener that failed is not asked again, so that it is logged once and not every tick. */
+    private static void drop(List<Listener> from, Listener listener, String effect, Throwable why) {
+        from.remove(listener);
+        LOG.warning("MicroFX script: a " + effect + " listener failed and was removed: " + why);
     }
 }

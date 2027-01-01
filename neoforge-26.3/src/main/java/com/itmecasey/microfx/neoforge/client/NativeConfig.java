@@ -98,6 +98,17 @@ final class NativeConfig implements MicroFxConfig {
     }
 
     public boolean enabled() { return enabled.get(); }
+
+    /** The player's own switch for an effect, before any script. */
+    boolean configured(String effect) {
+        Module[] all = {dust, sparks, foam, debris, cave, mist};
+        for (Module module : all) {
+            if (effect.equals(((Shared) module).name)) {
+                return ((Shared) module).on.get();
+            }
+        }
+        return "item_effects".equals(effect) && auraOn.get();
+    }
     public int maxLiveParticles() { return maxLive.get(); }
     public int maxSpawnsPerTick() { return maxSpawns.get(); }
     public Dust groundDust() { return dust; }
@@ -114,8 +125,8 @@ final class NativeConfig implements MicroFxConfig {
         private final Supplier<Boolean> on;
         private final Supplier<Integer> distance, count, thickness, pace, smallest, largest;
         private final int countStep;
-        /** The effect's name to scripts; item effects are switched together. */
-        String name = "item_effects";
+        /** The effect's name to scripts; none for one item effect, which keeps the player's own switch. */
+        String name;
 
         Shared(BarelyCoreConfigs.Builder b, int range, int number, int step, int thick, int small, int large) {
             countStep = step;
@@ -151,7 +162,7 @@ final class NativeConfig implements MicroFxConfig {
             name = other.name;
         }
 
-        public boolean enabled() { return ScriptState.enabled(name, on.get()); }
+        public boolean enabled() { return name == null ? on.get() : ScriptState.enabled(name, on.get()); }
         public double maxDistance() { return distance.get(); }
         public double density() { return thickness.get() / 100.0; }
         public double speed() { return pace.get() / 100.0; }
