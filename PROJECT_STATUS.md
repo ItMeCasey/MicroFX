@@ -23,7 +23,9 @@ Spend: none
 ## Testing and release
 - [x] Shared CI installed and green (w:1)
 - [x] ModJS global and KubeJS support (w:3)
-- [ ] First beta on CurseForge (w:1)
+- [x] First release, 2027.1.1: GitHub release and 17 files uploaded to CurseForge (w:1)
+- [ ] CurseForge approval, so the project and files are public (w:1)
+- [ ] Discord category, release cards and invite on the CurseForge page (w:1)
 
 ## Ports
 - [x] Shared 26.x client code and NeoForge 26.1.2, 26.2, 26.3 and 26.4 pass the server, client and join checks (w:3)
