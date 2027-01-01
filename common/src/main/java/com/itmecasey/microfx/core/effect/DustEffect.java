@@ -89,7 +89,8 @@ public final class DustEffect implements ClientMicroEffect {
         fall[slot] = grounded ? 0 : (float) Math.max(0, -dy);
 
         boolean skid = grounded && best - speed >= config.minDeceleration();
-        if (!(skid || landed) || gameTime < quietUntil[slot]) {
+        if (!(skid || landed) || gameTime < quietUntil[slot]
+                || !engine.culler.visible(x, y, z, config.maxDistance())) {
             return;
         }
         quietUntil[slot] = gameTime + COOLDOWN;

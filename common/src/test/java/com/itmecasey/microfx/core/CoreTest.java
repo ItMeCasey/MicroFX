@@ -167,6 +167,38 @@ class CoreTest {
     }
 
     @Test
+    void aFullSeamListKeepsTheNearest() {
+        StubConfig config = new StubConfig();
+        config.interval = 1;
+        FxEngine engine = new FxEngine(config, (x, y, z, r) -> true);
+        FoamEffect foam = new FoamEffect(engine, config.waterFoam(), POND, 5);
+        engine.tick(FxEngine.Detail.ALL, 1, new ClientMicroEffect[] {foam});
+        assertEquals(5, foam.seams());
+        for (int i = 0; i < 4; i++) {
+            assertEquals(1, foam.seamDistanceSquared(i), "the four nearest columns hold one seam each");
+        }
+        assertEquals(2, foam.seamDistanceSquared(4), "then the nearest corner");
+    }
+
+    @Test
+    void offScreenDustCostsNothingAndSwitchingOffResetsOnce() {
+        FxEngine engine = new FxEngine(new StubConfig(), (x, y, z, r) -> false);
+        DustEffect dust = new DustEffect(engine, new StubConfig().groundDust());
+        int[] resets = new int[1];
+        ClientMicroEffect[] modules = {new ClientMicroEffect() {
+            public String id() { return "count"; }
+            public void reset() { resets[0]++; }
+        }};
+        engine.tick(FxEngine.Detail.ALL, 1, modules);
+        dust.observe(1, 1, 0, 0, 0, 0.25, 0, 0, true, false, () -> -1);
+        dust.observe(1, 2, 0, 0, 0, 0, 0, 0, true, false, () -> -1);
+        assertEquals(32, engine.remaining());
+        engine.tick(FxEngine.Detail.MINIMAL, 3, modules);
+        engine.tick(FxEngine.Detail.MINIMAL, 4, modules);
+        assertEquals(1, resets[0]);
+    }
+
+    @Test
     void debrisTurnsAwayAndKeepsItsSpeed() {
         double[] v = {-0.3, 0, 0};
         DebrisBias.apply(v, 1, 0, 0, -1, 0, 0, 1);

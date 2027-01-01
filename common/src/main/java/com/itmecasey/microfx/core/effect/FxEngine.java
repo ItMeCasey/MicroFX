@@ -29,12 +29,15 @@ public final class FxEngine {
 
     /** Starts a tick: applies the caps, ages the particles and then runs the modules, a different one first each time. */
     public void tick(Detail detail, long gameTime, ClientMicroEffect[] modules) {
+        boolean wasActive = active;
         active = config.enabled() && detail != Detail.MINIMAL;
         if (!active) {
-            pool.clear();
-            budget.reset(0);
-            for (ClientMicroEffect module : modules) {
-                module.reset();
+            if (wasActive) {
+                pool.clear();
+                budget.reset(0);
+                for (ClientMicroEffect module : modules) {
+                    module.reset();
+                }
             }
             return;
         }

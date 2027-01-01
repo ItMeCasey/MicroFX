@@ -8,10 +8,10 @@ import com.itmecasey.microfx.core.pool.Priority;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.BlockAndLightGetter;
@@ -21,15 +21,18 @@ import net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent;
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 import org.joml.Vector3fc;
 
-/** Draws the pool as small translucent quads, the same way vanilla draws translucent entity parts. */
+/** Draws the pool as small quads with vanilla's translucent particle pipeline, so shader packs treat them as particles. */
 final class FxRenderer {
     private static final int FULL_BRIGHT = 0xF000F0;
     private static final float DUST_HALF = 0.045f, SPARK_HALF = 0.032f, FOAM_HALF_LENGTH = 0.36f, FOAM_HALF_WIDTH = 0.031f;
     private static final Priority[] ORDER = Priority.values();
 
     private final FxRuntime runtime;
-    private final RenderType type = RenderTypes.entityTranslucent(
-            Identifier.fromNamespaceAndPath(ModInfo.ID, "textures/particle/pixel.png"));
+    private final RenderType type = RenderType.create("microfx_particle",
+            RenderSetup.builder(RenderPipelines.TRANSLUCENT_PARTICLE)
+                    .withTexture("Sampler0", Identifier.fromNamespaceAndPath(ModInfo.ID, "textures/particle/pixel.png"))
+                    .useLightmap()
+                    .createRenderSetup());
     private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
     private final SubmitNodeCollector.CustomGeometryRenderer draw = this::draw;
 
@@ -130,9 +133,7 @@ final class FxRenderer {
                 buffer.addVertex(pose, corners[at], corners[at + 1], corners[at + 2])
                         .setColor(colors[quad])
                         .setUv(i < 2 ? 0 : 1, i == 0 || i == 3 ? 1 : 0)
-                        .setOverlay(OverlayTexture.NO_OVERLAY)
-                        .setLight(lights[quad])
-                        .setNormal(pose, 0, 1, 0);
+                        .setLight(lights[quad]);
             }
         }
     }

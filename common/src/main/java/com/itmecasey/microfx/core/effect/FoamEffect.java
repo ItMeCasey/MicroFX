@@ -19,11 +19,20 @@ public final class FoamEffect implements ClientMicroEffect {
     private final MicroFxConfig.Foam config;
     private final WaterView world;
 
-    private Seams ready = new Seams();
-    private Seams scanning = new Seams();
+    private Seams ready;
+    private Seams scanning;
+    /** Columns around the camera, nearest first, so that a full list drops the farthest seams. */
+    private int[] offsetX = new int[0], offsetZ = new int[0];
+    private int offsetRadius = -1;
     private int centerX, centerY, centerZ, radius, column;
 
     public FoamEffect(FxEngine engine, MicroFxConfig.Foam config, WaterView world) {
+        this(engine, config, world, CAPACITY);
+    }
+
+    public FoamEffect(FxEngine engine, MicroFxConfig.Foam config, WaterView world, int capacity) {
+        this.ready = new Seams(capacity);
+        this.scanning = new Seams(capacity);
         this.engine = engine;
         this.config = config;
         this.world = world;
@@ -41,6 +50,12 @@ public final class FoamEffect implements ClientMicroEffect {
         scanning.count = 0;
         column = 0;
         radius = 0;
+    }
+
+    /** Squared horizontal distance of a found seam from the scan's center; for tests. */
+    public int seamDistanceSquared(int index) {
+        int dx = ready.x[index] - centerX, dz = ready.z[index] - centerZ;
+        return dx * dx + dz * dz;
     }
 
     public int seams() {
@@ -64,12 +79,12 @@ public final class FoamEffect implements ClientMicroEffect {
             centerZ = (int) Math.floor(engine.culler.cameraZ());
             radius = (int) config.maxDistance();
             scanning.count = 0;
+            order(radius);
         }
-        int width = radius * 2 + 1;
-        int columns = width * width;
+        int columns = offsetX.length;
         int slice = (columns + config.scanIntervalTicks() - 1) / config.scanIntervalTicks();
         for (int end = Math.min(columns, column + slice); column < end; column++) {
-            scanColumn(centerX - radius + column % width, centerZ - radius + column / width);
+            scanColumn(centerX + offsetX[column], centerZ + offsetZ[column]);
         }
         if (column >= columns) {
             Seams done = scanning;
@@ -79,12 +94,38 @@ public final class FoamEffect implements ClientMicroEffect {
         }
     }
 
-    private void scanColumn(int x, int z) {
-        // By distance only: a shore behind the camera is ready when the player turns; the view is tested on emit.
-        int dx = x - centerX, dz = z - centerZ;
-        if (dx * dx + dz * dz > radius * radius) {
+    /** Rebuilds the column order, only when the radius changes. */
+    private void order(int range) {
+        if (range == offsetRadius) {
             return;
         }
+        offsetRadius = range;
+        int[] start = new int[range * range + 2];
+        for (int x = -range; x <= range; x++) {
+            for (int z = -range; z <= range; z++) {
+                if (x * x + z * z <= range * range) {
+                    start[x * x + z * z + 1]++;
+                }
+            }
+        }
+        for (int i = 1; i < start.length; i++) {
+            start[i] += start[i - 1];
+        }
+        offsetX = new int[start[start.length - 1]];
+        offsetZ = new int[offsetX.length];
+        for (int x = -range; x <= range; x++) {
+            for (int z = -range; z <= range; z++) {
+                if (x * x + z * z <= range * range) {
+                    int at = start[x * x + z * z]++;
+                    offsetX[at] = x;
+                    offsetZ[at] = z;
+                }
+            }
+        }
+    }
+
+    private void scanColumn(int x, int z) {
+        // Not tested against the view: a shore behind the camera is ready when the player turns.
         int top = centerY + VERTICAL;
         for (int from = centerY - VERTICAL; from <= top; from = (from | 15) + 1) {
             if (!world.sectionMayHaveWater(x, from, z)) {
@@ -129,14 +170,20 @@ public final class FoamEffect implements ClientMicroEffect {
     }
 
     private static final class Seams {
-        final int[] x = new int[CAPACITY];
-        final int[] z = new int[CAPACITY];
-        final double[] y = new double[CAPACITY];
-        final byte[] side = new byte[CAPACITY];
+        final int[] x, z;
+        final double[] y;
+        final byte[] side;
         int count;
 
+        Seams(int capacity) {
+            x = new int[capacity];
+            z = new int[capacity];
+            y = new double[capacity];
+            side = new byte[capacity];
+        }
+
         void add(int bx, double surface, int bz, int face) {
-            if (count < CAPACITY) {
+            if (count < x.length) {
                 x[count] = bx;
                 y[count] = surface;
                 z[count] = bz;
