@@ -5,10 +5,10 @@ on:
   workflow_dispatch:
     inputs:
       release_type:
-        description: CurseForge release type (auto = beta/prerelease for first upload, release/latest after)
+        description: CurseForge release type (releases are Release and Latest)
         type: choice
         options: [auto, release, beta, alpha]
-        default: auto
+        default: release
       publish:
         description: Upload to CurseForge
         type: boolean
@@ -28,7 +28,7 @@ jobs:
     uses: ItMeCasey/mod-ci/.github/workflows/release.yml@v2026.12.30
     with:
       ci_ref: v2026.12.30
-      release_type: ${{ inputs.release_type || 'auto' }}
+      release_type: ${{ inputs.release_type || 'release' }}
       publish: ${{ inputs.publish || false }}
       dry_run: ${{ inputs.dry_run || false }}
       from_release: ${{ inputs.from_release || '' }}
