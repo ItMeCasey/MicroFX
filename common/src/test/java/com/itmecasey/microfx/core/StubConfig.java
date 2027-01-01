@@ -1,0 +1,49 @@
+package com.itmecasey.microfx.core;
+
+import com.itmecasey.microfx.core.config.MicroFxConfig;
+
+/** In-memory settings with the shipped defaults; tests change the fields. */
+final class StubConfig implements MicroFxConfig {
+    boolean enabled = true;
+    int live = 800, perTick = 32, window = 6, interval = 10;
+    double intensity = 1.0, minDeceleration = 0.08, bias = 0.65;
+
+    public boolean enabled() { return enabled; }
+    public int maxLiveParticles() { return live; }
+    public int maxSpawnsPerTick() { return perTick; }
+
+    private abstract class Base implements Module {
+        public boolean enabled() { return true; }
+        public double maxDistance() { return 28; }
+        public double intensity() { return intensity; }
+    }
+
+    public Dust groundDust() {
+        class D extends Base implements Dust {
+            public double minDeceleration() { return minDeceleration; }
+        }
+        return new D();
+    }
+
+    public Sparks redstoneSparks() {
+        class S extends Base implements Sparks {
+            public int minToggleWindowTicks() { return window; }
+        }
+        return new S();
+    }
+
+    public Foam waterFoam() {
+        class F extends Base implements Foam {
+            public double maxDistance() { return 48; }
+            public int scanIntervalTicks() { return interval; }
+        }
+        return new F();
+    }
+
+    public Debris directionalDebris() {
+        class B extends Base implements Debris {
+            public double velocityBias() { return bias; }
+        }
+        return new B();
+    }
+}

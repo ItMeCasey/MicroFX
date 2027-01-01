@@ -11,6 +11,9 @@ authors="${mod_authors}"
 displayURL="https://itmecasey.com/wiki/microfx/"
 description='''${mod_description}'''
 
+[[mixins]]
+config="microfx.mixins.json"
+
 [[dependencies.${mod_id}]]
     modId="neoforge"
     type="required"
