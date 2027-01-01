@@ -2,7 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.itmecasey.microfx.client.mixin",
-  "compatibilityLevel": "JAVA_25",
+  "compatibilityLevel": "JAVA_21",
   "client": ["ClientLevelMixin", "ParticleAccessor", "ParticleEngineMixin", "QuadParticleAccessor"],
   "injectors": { "defaultRequire": 1 }
 }
