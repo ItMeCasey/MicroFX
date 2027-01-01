@@ -81,7 +81,7 @@ public final class Aura {
             case LAVA -> {
                 float p = frac(time / 28 + h1);
                 if (i % 2 == 0) {
-                    set(out, (h2 - 0.5f), -0.3f - p * p * 2.6f, (h3 - 0.5f), 0xFF7A10);
+                    set(out, (h2 - 0.5f), 0.8f - p * p * 2.4f, (h3 - 0.5f), 0xFF7A10);
                 } else {
                     float a = h2 * TAU;
                     set(out, cos(a) * p * 1.6f, p * 2.2f - p * p * 2.8f, sin(a) * p * 1.6f, 0xFFC830);
@@ -90,7 +90,8 @@ public final class Aura {
             }
             case WATER -> {
                 float p = frac(time / 36 + turn);
-                set(out, (h2 - 0.5f) * 0.8f, -0.4f - p * p * 2.8f, (h3 - 0.5f) * 0.8f, 0x4C8CFF);
+                // From the rim downward.
+                set(out, (h2 - 0.5f) * 0.8f, 0.8f - p * p * 2.4f, (h3 - 0.5f) * 0.8f, 0x4C8CFF);
                 out.alpha = p < 0.8f ? 1 : (1 - p) * 5;
             }
             case ENDER -> {
