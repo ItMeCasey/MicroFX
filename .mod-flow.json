@@ -1,5 +1,5 @@
 {
-  "stage": "tested",
+  "stage": "played",
   "id": "microfx",
   "name": "MicroFX",
   "repo": "ItMeCasey/MicroFX",
@@ -8,5 +8,9 @@
   "module": "neoforge-26.3",
   "core": true,
   "tested_commit": "48bd55e34801119534e912e0a0e7ffeb425e81c5",
-  "smoked_commit": "48bd55e34801119534e912e0a0e7ffeb425e81c5"
+  "smoked_commit": "48bd55e34801119534e912e0a0e7ffeb425e81c5",
+  "played": {
+    "date": "2027-01-01",
+    "quote": "it looks great. let's do the branding"
+  }
 }
