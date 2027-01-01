@@ -111,13 +111,13 @@ class CoreTest {
         for (int t = 1; t <= 10; t++) {
             engine.tick(FxEngine.Detail.ALL, t, none);
             double speed = t <= 5 ? 0.25 : Math.max(0, 0.25 - (t - 5) * 0.01);
-            dust.observe(7, t, 0, 0, 0, speed, 0, 0, true, false, -1);
+            dust.observe(7, t, 0, 0, 0, speed, 0, 0, true, false, () -> -1);
         }
         assertEquals(0, engine.pool.size(), "a gentle slowdown");
         engine.tick(FxEngine.Detail.ALL, 11, none);
-        dust.observe(7, 11, 0, 0, 0, 0.25, 0, 0, true, false, -1);
+        dust.observe(7, 11, 0, 0, 0, 0.25, 0, 0, true, false, () -> -1);
         engine.tick(FxEngine.Detail.ALL, 12, none);
-        dust.observe(7, 12, 0, 0, 0, 0.0, 0, 0, true, false, -1);
+        dust.observe(7, 12, 0, 0, 0, 0.0, 0, 0, true, false, () -> -1);
         assertEquals(2, engine.pool.size());
         assertTrue(engine.pool.vx[engine.pool.first(Priority.DUST)] < 0, "thrown against the movement");
     }
@@ -198,7 +198,7 @@ class CoreTest {
         for (int t = from; t <= to; t++) {
             engine.tick(FxEngine.Detail.ALL, t, modules);
             for (int e = 0; e < 40; e++) {
-                dust.observe(e, t, 0, 0, 0, (t & 7) < 4 ? 0.25 : 0, 0, 0, true, true, -1);
+                dust.observe(e, t, 0, 0, 0, (t & 7) < 4 ? 0.25 : 0, 0, 0, true, true, () -> -1);
                 sparks.toggle(e, 0, 0, 0);
             }
         }

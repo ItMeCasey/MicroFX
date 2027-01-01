@@ -14,6 +14,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.BlockAndLightGetter;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent;
@@ -68,9 +69,7 @@ final class FxRenderer {
                 }
                 pos.set((int) Math.floor(x), (int) Math.floor(y + 0.05), (int) Math.floor(z));
                 int color = pool.argb[slot];
-                int light = kind == Kind.SPARK ? FULL_BRIGHT
-                        : event.getLevel().getBrightness(LightLayer.BLOCK, pos) << 4
-                        | event.getLevel().getBrightness(LightLayer.SKY, pos) << 20;
+                int light = kind == Kind.SPARK ? FULL_BRIGHT : light(event.getLevel());
                 int base = quads * 12;
                 float cx = (float) (x - eye.x), cy = (float) (y - eye.y), cz = (float) (z - eye.z);
                 float fade;
@@ -103,6 +102,14 @@ final class FxRenderer {
         }
     }
 
+    /** The brighter of this cell and the one above: inside a slab or stair the cell itself is black. */
+    private int light(BlockAndLightGetter level) {
+        int block = level.getBrightness(LightLayer.BLOCK, pos), sky = level.getBrightness(LightLayer.SKY, pos);
+        pos.move(0, 1, 0);
+        return Math.max(block, level.getBrightness(LightLayer.BLOCK, pos)) << 4
+                | Math.max(sky, level.getBrightness(LightLayer.SKY, pos)) << 20;
+    }
+
     private void corner(int at, float x, float y, float z) {
         corners[at] = x;
         corners[at + 1] = y;
@@ -118,7 +125,8 @@ final class FxRenderer {
     private void draw(PoseStack.Pose pose, VertexConsumer buffer) {
         for (int quad = 0; quad < quads; quad++) {
             for (int i = 0; i < 4; i++) {
-                int at = quad * 12 + i * 3;
+                // Reversed, so that the front face is the one seen.
+                int at = quad * 12 + (3 - i) * 3;
                 buffer.addVertex(pose, corners[at], corners[at + 1], corners[at + 2])
                         .setColor(colors[quad])
                         .setUv(i < 2 ? 0 : 1, i == 0 || i == 3 ? 1 : 0)

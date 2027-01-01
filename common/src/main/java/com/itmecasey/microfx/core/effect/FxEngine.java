@@ -52,8 +52,9 @@ public final class FxEngine {
         return active;
     }
 
-    public boolean canSpawn() {
-        return budget.available();
+    /** New particles still allowed this tick. */
+    public int remaining() {
+        return budget.remaining();
     }
 
     public boolean spawn(Priority priority, byte kind, double x, double y, double z,

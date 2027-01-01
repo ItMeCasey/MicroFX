@@ -26,6 +26,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.function.IntSupplier;
+
 /** Feeds the loader-independent effects from the client world. The mixins call in here. */
 public final class FxRuntime implements ViewTest {
     public static FxRuntime instance;
@@ -38,6 +40,10 @@ public final class FxRuntime implements ViewTest {
     private final ClientMicroEffect[] modules;
     private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
     private final double[] velocity = new double[3];
+    private final IntSupplier groundColor = this::groundColor;
+    private Entity watched;
+    private boolean railed;
+    private long ticks;
     private ClientLevel level;
     Frustum frustum;
 
@@ -93,7 +99,8 @@ public final class FxRuntime implements ViewTest {
         ParticleStatus status = minecraft.options.particles().get();
         FxEngine.Detail detail = status == ParticleStatus.MINIMAL ? FxEngine.Detail.MINIMAL
                 : status == ParticleStatus.DECREASED ? FxEngine.Detail.DECREASED : FxEngine.Detail.ALL;
-        long time = level.getGameTime();
+        // Our own count: the world's clock is corrected by the server and can jump.
+        long time = ++ticks;
         engine.tick(detail, time, modules);
         if (engine.active() && config.groundDust().enabled()) {
             watchEntities(minecraft, time);
@@ -105,20 +112,25 @@ public final class FxRuntime implements ViewTest {
         for (Entity entity : level.entitiesForRendering()) {
             boolean cart = entity instanceof AbstractMinecart;
             if (!(cart || entity instanceof ItemEntity || entity instanceof LivingEntity)
-                    || entity.isInWater() || entity.isPassenger() || entity.isSpectator()
+                    || entity.isInvisible() || entity.isInWater() || entity.isPassenger() || entity.isSpectator()
                     || entity != minecraft.player
                     && !engine.culler.visible(entity.getX(), entity.getY(), entity.getZ(), range, 1.0)) {
                 continue;
             }
-            BlockPos at = entity.blockPosition();
-            boolean railed = cart && level.getBlockState(at).is(BlockTags.RAILS);
-            cursor.set(at.getX(), (int) Math.floor(entity.getY() - (railed ? 0.5 : 0.1)), at.getZ());
-            BlockState ground = level.getBlockState(cursor);
-            int rgb = ground.getMapColor(level, cursor).col;
+            watched = entity;
+            railed = cart && level.getBlockState(entity.blockPosition()).is(BlockTags.RAILS);
             dust.observe(entity.getId(), time, entity.getX(), entity.getY(), entity.getZ(),
                     entity.getX() - entity.xo, entity.getY() - entity.yo, entity.getZ() - entity.zo,
-                    entity.onGround() || railed, entity == minecraft.player, 0xD0000000 | (rgb == 0 ? 0x9C8F7A : rgb));
+                    entity.onGround() || railed, entity == minecraft.player, groundColor);
         }
+        watched = null;
+    }
+
+    private int groundColor() {
+        BlockPos at = watched.blockPosition();
+        cursor.set(at.getX(), (int) Math.floor(watched.getY() - (railed ? 0.5 : 0.1)), at.getZ());
+        int rgb = level.getBlockState(cursor).getMapColor(level, cursor).col;
+        return 0xD0000000 | (rgb == 0 ? 0x9C8F7A : rgb);
     }
 
     public void blockChanged(ClientLevel in, BlockPos pos, BlockState before, BlockState after) {

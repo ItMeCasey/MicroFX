@@ -8,8 +8,8 @@ public final class SpawnBudget {
         remaining = Math.max(0, perTick);
     }
 
-    public boolean available() {
-        return remaining > 0;
+    public int remaining() {
+        return remaining;
     }
 
     public boolean take() {

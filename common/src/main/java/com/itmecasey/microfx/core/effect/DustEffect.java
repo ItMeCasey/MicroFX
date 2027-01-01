@@ -5,6 +5,7 @@ import com.itmecasey.microfx.core.pool.Kind;
 import com.itmecasey.microfx.core.pool.Priority;
 
 import java.util.Arrays;
+import java.util.function.IntSupplier;
 
 /** Skid puffs when something on the ground slows down sharply. */
 public final class DustEffect implements ClientMicroEffect {
@@ -46,10 +47,10 @@ public final class DustEffect implements ClientMicroEffect {
      *
      * @param dx,dy,dz how far it moved
      * @param landings whether coming down from a fall puffs too
-     * @param color    the ground's color
+     * @param color    the ground's color, asked only when there is a puff
      */
     public void observe(int entity, long gameTime, double x, double y, double z, double dx, double dy, double dz,
-                        boolean grounded, boolean landings, int color) {
+                        boolean grounded, boolean landings, IntSupplier ground) {
         int slot = entity & (SLOTS - 1);
         int base = slot * HISTORY;
         if (ids[slot] != entity || gameTime - seen[slot] != 1) {
@@ -92,6 +93,7 @@ public final class DustEffect implements ClientMicroEffect {
             return;
         }
         quietUntil[slot] = gameTime + COOLDOWN;
+        int color = ground.getAsInt();
         int puffs = engine.count((landed ? 4 : 2) * config.intensity());
         for (int i = 0; i < puffs; i++) {
             float sx = (engine.random() - 0.5f) * 0.04f;
