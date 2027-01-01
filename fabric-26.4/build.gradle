@@ -1,0 +1,100 @@
+// Every plugin and library version here is exact. No ranges, no snapshots; a new plugin version is mirrored to our Maven first.
+plugins {
+    id 'java-library'
+    id 'idea'
+    id 'net.fabricmc.fabric-loom' version '1.20.1'
+}
+
+version = mod_version
+group = mod_group
+
+base {
+    archivesName = "${mod_id}-fabric-mc${minecraft_version}"
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+    withSourcesJar()
+    withJavadocJar()
+}
+
+tasks.matching { it.name in ['sourcesJar', 'javadocJar'] }.configureEach {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+tasks.withType(Javadoc).configureEach {
+    options.encoding = 'UTF-8'
+    failOnError = false
+    options.addStringOption('Xdoclint:none', '-quiet')
+}
+
+sourceSets {
+    main {
+        java.srcDir '../common/src/main/java'
+        resources.srcDir '../common/src/main/resources'
+        // Minecraft-facing client code every 26.x loader shares.
+        java.srcDir '../version-26/src/main/java'
+        resources.srcDir '../version-26/src/main/resources'
+        // The few calls that differ on this Minecraft version.
+        java.srcDir '../version-26.4/src/main/java'
+        // The headless self test only exists with -PdevTools; release jars never contain it.
+        if (project.hasProperty('devTools')) {
+            java.srcDir '../version-26/src/dev/java'
+        }
+    }
+    test {
+        java.srcDir '../common/src/test/java'
+    }
+}
+
+loom {
+    runs {
+        client {
+            runDir 'run'
+        }
+        server {
+            runDir 'run'
+            programArg '--nogui'
+        }
+    }
+}
+
+repositories {
+    maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
+    maven {
+        name = 'ItMeCasey Maven'
+        url = 'https://itmecasey.com/maven'
+        content { includeGroup 'com.itmecasey' }
+    }
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
+    implementation "com.itmecasey:barelycore:${minecraft_version}-fabric-${barelycore_version}"
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation 'org.mozilla:rhino:1.9.3'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+}
+
+processResources {
+    // A client-only mod is skipped on a dedicated server, where the headless self test runs: dev builds load on both.
+    var values = [version: mod_version, minecraft: minecraft_version, barelycore: barelycore_version, mod_name: mod_name,
+                  mod_license: mod_license, mod_authors: mod_authors, mod_description: mod_description,
+                  environment: project.hasProperty('devTools') ? '*' : 'client']
+    inputs.properties values
+    filesMatching('fabric.mod.json') {
+        expand values
+    }
+}
