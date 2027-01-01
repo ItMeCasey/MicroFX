@@ -42,3 +42,9 @@ Where KubeJS is installed, MicroFX writes `kubejs/client_scripts/microfx.js` onc
 ## Item tags
 
 Data packs and mods can also give items effects with the tags `microfx:aura/<style>`.
+
+## Types
+
+`docs/microfx.d.ts` describes the global for editors. Copy it into the `probe` folder that `/modjs dump` fills.
+
+There is no event for item effects: they are drawn every frame, so scripts choose them with `setItemEffect` instead.
