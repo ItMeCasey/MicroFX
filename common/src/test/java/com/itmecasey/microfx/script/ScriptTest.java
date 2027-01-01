@@ -26,7 +26,7 @@ class ScriptTest {
     }
 
     private static Object run(ScriptType type, String source) {
-        assertTrue(ModJsBridge.install());
+        assertTrue(ModJsBridge.install(ScriptTest.class.getClassLoader()));
         Context cx = Context.enter();
         try {
             ScriptableObject scope = cx.initStandardObjects();

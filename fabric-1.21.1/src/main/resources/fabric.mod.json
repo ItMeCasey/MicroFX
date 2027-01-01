@@ -16,7 +16,7 @@
   "mixins": ["microfx.mixins.json"],
   "depends": {
     "fabricloader": ">=0.16.9",
-    "minecraft": "~${minecraft}",
+    "minecraft": "${minecraft}",
     "java": ">=21",
     "fabric-api": "*",
     "barelycore": ">=${barelycore}"

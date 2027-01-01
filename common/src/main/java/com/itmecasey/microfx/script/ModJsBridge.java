@@ -15,8 +15,14 @@ public final class ModJsBridge {
     private ModJsBridge() {
     }
 
-    public static boolean install() {
-        return install(ModJsBridge.class.getClassLoader());
+    private static boolean installed;
+
+    /** Registers once, however many entry points ask. */
+    public static synchronized boolean install() {
+        if (!installed) {
+            installed = install(ModJsBridge.class.getClassLoader());
+        }
+        return installed;
     }
 
     static boolean install(ClassLoader loader) {
