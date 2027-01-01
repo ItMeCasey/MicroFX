@@ -1,0 +1,133 @@
+// Every plugin and library version here is exact. No ranges, no snapshots; a new plugin version is mirrored to our Maven first.
+plugins {
+    id 'java-library'
+    id 'idea'
+    id 'net.minecraftforge.gradle' version '6.0.54'
+    id 'org.spongepowered.mixin' version '0.7.38'
+}
+
+version = mod_version
+group = mod_group
+
+base {
+    archivesName = "${mod_id}-forge-mc${minecraft_version}"
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(17)
+}
+
+sourceSets {
+    main {
+        java.srcDir '../common/src/main/java'
+        resources.srcDir '../common/src/main/resources'
+        // Minecraft-facing client code every 1.x loader shares.
+        java.srcDir '../version-1/src/main/java'
+        resources.srcDir '../version-1/src/main/resources'
+        // The calls that differ on this Minecraft version.
+        java.srcDir '../version-1.20.1/src/main/java'
+        // The headless self test only exists with -PdevTools; release jars never contain it.
+        if (project.hasProperty('devTools')) {
+            java.srcDir '../version-1/src/dev/java'
+        }
+    }
+    test {
+        java.srcDir '../common/src/test/java'
+    }
+}
+
+// Dev runs find the mod in one directory, so keep resources next to the compiled classes.
+sourceSets.main.output.resourcesDir = sourceSets.main.java.destinationDirectory.get().asFile
+
+minecraft {
+    mappings channel: 'official', version: minecraft_version
+    copyIdeResources = true
+
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            property 'eventbus.api.strictRuntimeChecks', 'true'
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+            mods {
+                "${mod_id}" {
+                    source sourceSets.main
+                }
+            }
+        }
+        client {}
+        server {
+            args '--nogui'
+        }
+    }
+}
+
+mixin {
+    add sourceSets.main, 'microfx.refmap.json'
+    config 'microfx.mixins.json'
+}
+
+// The shipped game uses other names, so the mixins need their refmap there. Fabric writes its own, so it is added here only.
+tasks.named('processResources', ProcessResources) {
+    filesMatching('microfx.mixins.json') {
+        filter { line -> line.replace('"required": true,', '"required": true, "refmap": "microfx.refmap.json",') }
+    }
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        name = 'Forge'
+        url = 'https://maven.minecraftforge.net'
+    }
+    maven {
+        name = 'ItMeCasey Maven'
+        url = 'https://itmecasey.com/maven'
+        content { includeGroup 'com.itmecasey' }
+    }
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    implementation fg.deobf("com.itmecasey:barelycore:${minecraft_version}-forge-${barelycore_version}")
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation 'org.mozilla:rhino:1.9.3'
+}
+
+// Forge finds mixins by this manifest entry; without it none of them load.
+tasks.named('jar', Jar) {
+    manifest { attributes('MixinConfigs': 'microfx.mixins.json') }
+    finalizedBy 'reobfJar'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+}
+
+var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    var replaceProperties = [
+        minecraft_version: minecraft_version, barelycore_version: barelycore_version,
+        mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
+        mod_authors: mod_authors, mod_description: mod_description,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from 'src/main/templates'
+    into 'build/generated/sources/modMetadata'
+}
+sourceSets.main.resources.srcDir generateModMetadata
+
+// The shared tests use a Java 21 library call. Only they compile and run on 21; the mod itself stays on Java 17.
+tasks.named('compileTestJava', JavaCompile) {
+    javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(21) }
+}
+tasks.named('test', Test) {
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+}
