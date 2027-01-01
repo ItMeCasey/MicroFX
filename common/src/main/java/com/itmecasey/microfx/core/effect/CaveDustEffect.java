@@ -30,7 +30,9 @@ public final class CaveDustEffect implements ClientMicroEffect {
 
     @Override
     public void tick(long gameTime) {
-        if (!config.enabled()) {
+        // Scripts are asked once a tick, about the camera, not once for every spot tried.
+        if (!config.enabled() || !ScriptState.allow(id(), engine.culler.cameraX(), engine.culler.cameraY(),
+                engine.culler.cameraZ())) {
             return;
         }
         double range = config.maxDistance();
@@ -40,8 +42,7 @@ public final class CaveDustEffect implements ClientMicroEffect {
             double y = engine.culler.cameraY() + (engine.random() - 0.5) * range;
             double z = engine.culler.cameraZ() + (engine.random() - 0.5) * 2 * range;
             if (!engine.culler.visible(x, y, z, range)
-                    || !world.isCaveAir((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z))
-                    || !ScriptState.allow(id(), x, y, z)) {
+                    || !world.isCaveAir((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z))) {
                 continue;
             }
             engine.spawn(config, Priority.FOAM, Kind.MOTE, x, y, z,

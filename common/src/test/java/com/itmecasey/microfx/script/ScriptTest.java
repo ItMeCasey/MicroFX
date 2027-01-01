@@ -78,6 +78,17 @@ class ScriptTest {
     }
 
     @Test
+    void readsAskedTooEarlyGiveNothingInsteadOfThrowing() {
+        ScriptState.readSources(effect -> {
+            throw new IllegalStateException("not loaded");
+        }, item -> {
+            throw new IllegalStateException("no world");
+        });
+        assertEquals(false, run(ScriptType.STARTUP, "MicroFX.isEnabled('cave_dust')"));
+        assertEquals(true, run(ScriptType.STARTUP, "MicroFX.effectOf('minecraft:stick') == null"));
+    }
+
+    @Test
     void serverScriptsGetNothingAndWithoutModJsNothingHappens() {
         assertEquals("undefined", run(ScriptType.SERVER, "typeof MicroFX"));
         ClassLoader without = new ClassLoader(getClass().getClassLoader()) {

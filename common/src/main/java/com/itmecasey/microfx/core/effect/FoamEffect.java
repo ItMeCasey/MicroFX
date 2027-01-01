@@ -192,7 +192,7 @@ public final class FoamEffect implements ClientMicroEffect {
     }
 
     private int spray(int x, double y, int z, int share) {
-        if (!mist.enabled() || !engine.culler.visible(x + 0.5, y, z + 0.5, mist.maxDistance())
+        if (!mist.enabled() || engine.pool.live(Kind.MIST) >= mist.particleCount() || !engine.culler.visible(x + 0.5, y, z + 0.5, mist.maxDistance())
                 || !ScriptState.allow("waterfall_mist", x + 0.5, y, z + 0.5)) {
             return 0;
         }

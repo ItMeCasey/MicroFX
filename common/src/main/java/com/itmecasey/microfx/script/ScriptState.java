@@ -97,12 +97,29 @@ public final class ScriptState {
     }
 
     static boolean isEnabled(String effect) {
-        return EFFECTS.contains(effect) && enabled(effect, settings.test(effect));
+        if (!EFFECTS.contains(effect)) {
+            return false;
+        }
+        boolean configured = false;
+        try {
+            configured = settings.test(effect);
+        } catch (RuntimeException e) {
+            // The settings are not loaded yet, as when startup scripts run.
+        }
+        return enabled(effect, configured);
     }
 
     static String effectOf(String item) {
         String chosen = itemEffect(item);
-        return chosen != null ? chosen : items.apply(item);
+        if (chosen != null) {
+            return chosen;
+        }
+        try {
+            return items.apply(item);
+        } catch (RuntimeException e) {
+            // Item stacks cannot be made before a world is loaded.
+            return null;
+        }
     }
 
     static int liveParticles() {

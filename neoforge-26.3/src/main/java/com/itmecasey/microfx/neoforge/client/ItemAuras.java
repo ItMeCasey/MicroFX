@@ -4,6 +4,7 @@ import com.itmecasey.microfx.ModInfo;
 import com.itmecasey.microfx.core.aura.AuraCatalog;
 import com.itmecasey.microfx.core.aura.AuraStyle;
 import com.itmecasey.microfx.script.ScriptState;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -71,7 +72,7 @@ final class ItemAuras {
     /** The style an item id shows without any script, or null. */
     String styleName(String id) {
         Identifier key = Identifier.tryParse(id);
-        if (key == null || !BuiltInRegistries.ITEM.containsKey(key)) {
+        if (key == null || Minecraft.getInstance().level == null || !BuiltInRegistries.ITEM.containsKey(key)) {
             return null;
         }
         AuraStyle style = style(new ItemStack(BuiltInRegistries.ITEM.getValue(key)));
