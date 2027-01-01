@@ -6,7 +6,7 @@ import com.itmecasey.microfx.core.pool.Priority;
 
 /** Specks hanging in the air underground, picked at random around the camera. */
 public final class CaveDustEffect implements ClientMicroEffect {
-    private static final int TRIES = 12;
+    private static final int TRIES = 40;
 
     private final FxEngine engine;
     private final MicroFxConfig.Module config;
@@ -33,7 +33,7 @@ public final class CaveDustEffect implements ClientMicroEffect {
             return;
         }
         double range = config.maxDistance();
-        int tries = engine.count(TRIES * config.intensity());
+        int tries = engine.count(TRIES * config.density());
         for (int i = 0; i < tries; i++) {
             double x = engine.culler.cameraX() + (engine.random() - 0.5) * 2 * range;
             double y = engine.culler.cameraY() + (engine.random() - 0.5) * range;
@@ -42,7 +42,7 @@ public final class CaveDustEffect implements ClientMicroEffect {
                     || !world.isCaveAir((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z))) {
                 continue;
             }
-            engine.spawn(Priority.FOAM, Kind.MOTE, x, y, z,
+            engine.spawn(config, Priority.FOAM, Kind.MOTE, x, y, z,
                     (engine.random() - 0.5f) * 0.006f, -0.001f - engine.random() * 0.003f,
                     (engine.random() - 0.5f) * 0.006f, 0xB0D8CCB8, 60 + (int) (engine.random() * 60));
         }

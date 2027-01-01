@@ -1,5 +1,7 @@
 package com.itmecasey.microfx.core.pool;
 
+import java.util.Arrays;
+
 /**
  * Every live micro-particle, in arrays sized once. Each priority is a linked list, oldest first, so that eviction and
  * expiry are constant time. Nothing here allocates after construction.
@@ -13,6 +15,8 @@ public final class ParticlePool {
     public final int[] argb;
     public final int[] age, life;
     public final byte[] kind;
+    public final float[] size;
+    private final int[] live = new int[8];
 
     private final int[] next, prev, free;
     private final byte[] priority;
@@ -32,6 +36,7 @@ public final class ParticlePool {
         age = new int[capacity];
         life = new int[capacity];
         kind = new byte[capacity];
+        size = new float[capacity];
         next = new int[capacity];
         prev = new int[capacity];
         free = new int[capacity];
@@ -48,6 +53,11 @@ public final class ParticlePool {
         return next.length - freeCount;
     }
 
+    /** Live particles of one kind. */
+    public int live(byte particleKind) {
+        return live[particleKind];
+    }
+
     /** Sets how many particles may live at once, evicting the extra ones. */
     public void limit(int newLimit) {
         limit = Math.max(0, Math.min(newLimit, next.length));
@@ -61,6 +71,7 @@ public final class ParticlePool {
             free[i] = free.length - 1 - i;
         }
         freeCount = free.length;
+        Arrays.fill(live, 0);
         for (int p = 0; p < head.length; p++) {
             head[p] = NONE;
             tail[p] = NONE;
@@ -96,6 +107,8 @@ public final class ParticlePool {
         age[slot] = 0;
         life[slot] = lifeTicks;
         kind[slot] = particleKind;
+        size[slot] = 1;
+        live[particleKind]++;
         int p = rank.ordinal();
         priority[slot] = (byte) p;
         prev[slot] = tail[p];
@@ -107,6 +120,11 @@ public final class ParticlePool {
         }
         tail[p] = slot;
         return true;
+    }
+
+    /** Sets the size of the particle just added at this priority. */
+    public void sizeNewest(Priority rank, float pixels) {
+        size[tail[rank.ordinal()]] = pixels;
     }
 
     /** Ages and moves everything by one tick and frees what has expired. */
@@ -164,6 +182,7 @@ public final class ParticlePool {
 
     private void release(int slot) {
         int p = priority[slot];
+        live[kind[slot]]--;
         if (prev[slot] == NONE) {
             head[p] = next[slot];
         } else {

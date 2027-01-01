@@ -24,7 +24,6 @@ import org.joml.Vector3fc;
 /** Draws the pool as small quads with vanilla's translucent particle pipeline, so shader packs treat them as particles. */
 final class FxRenderer {
     private static final int FULL_BRIGHT = 0xF000F0;
-    private static final float DUST_HALF = 0.06f, SPARK_HALF = 0.032f, FOAM_HALF = 0.028f, MIST_HALF = 0.09f, MOTE_HALF = 0.018f;
     private static final Priority[] ORDER = Priority.values();
 
     private final FxRuntime runtime;
@@ -85,7 +84,7 @@ final class FxRenderer {
                     float wash = pool.vy[slot] * fade;
                     cx += nx * wash;
                     cz += nz * wash;
-                    float half = FOAM_HALF * (0.7f + 0.2f * (slot & 3));
+                    float half = pool.size[slot] / 32;
                     corner(base, cx - half, cy, cz - half);
                     // Wound to face up.
                     corner(base + 3, cx + half, cy, cz - half);
@@ -94,8 +93,7 @@ final class FxRenderer {
                 } else {
                     // Motes appear out of nowhere in front of you, so they ease in too.
                     fade = kind == Kind.MOTE ? (float) Math.sin(Math.PI * Math.min(1, age)) : Math.min(1, 2 * (1 - age));
-                    float half = kind == Kind.SPARK ? SPARK_HALF : kind == Kind.MIST ? MIST_HALF
-                            : kind == Kind.MOTE ? MOTE_HALF : DUST_HALF;
+                    float half = pool.size[slot] / 32;
                     float lx = left.x() * half, ly = left.y() * half, lz = left.z() * half;
                     float ux = up.x() * half, uy = up.y() * half, uz = up.z() * half;
                     corner(base, cx + lx - ux, cy + ly - uy, cz + lz - uz);

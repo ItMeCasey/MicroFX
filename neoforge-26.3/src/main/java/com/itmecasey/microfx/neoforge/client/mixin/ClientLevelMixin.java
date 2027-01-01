@@ -32,7 +32,7 @@ abstract class ClientLevelMixin {
     @Inject(method = "addDestroyBlockEffect", at = @At("RETURN"))
     private void microfx$breakEnd(BlockPos pos, BlockState state, CallbackInfo info) {
         if (FxRuntime.instance != null) {
-            FxRuntime.instance.breakEnded();
+            FxRuntime.instance.breakEnded((ClientLevel) (Object) this, pos, state);
         }
     }
 }

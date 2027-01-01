@@ -10,6 +10,7 @@ import com.itmecasey.microfx.core.effect.FoamEffect;
 import com.itmecasey.microfx.core.effect.FxEngine;
 import com.itmecasey.microfx.core.effect.SparkEffect;
 import com.itmecasey.microfx.neoforge.client.mixin.ParticleAccessor;
+import com.itmecasey.microfx.neoforge.client.mixin.QuadParticleAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.TerrainParticle;
@@ -50,6 +51,8 @@ public final class FxRuntime implements ViewTest {
 
     private Direction brokenFace;
     private Vec3 brokenLook;
+    private int chipsLeft;
+    private boolean repeating;
 
     FxRuntime(MicroFxConfig config) {
         this.config = config;
@@ -132,7 +135,7 @@ public final class FxRuntime implements ViewTest {
         BlockPos at = watched.blockPosition();
         cursor.set(at.getX(), (int) Math.floor(watched.getY() - (railed ? 0.5 : 0.1)), at.getZ());
         int rgb = level.getBlockState(cursor).getMapColor(level, cursor).col;
-        return 0xD0000000 | (rgb == 0 ? 0x9C8F7A : rgb);
+        return 0xF0000000 | (rgb == 0 ? 0x9C8F7A : rgb);
     }
 
     public void blockChanged(ClientLevel in, BlockPos pos, BlockState before, BlockState after) {
@@ -146,6 +149,9 @@ public final class FxRuntime implements ViewTest {
 
     /** Remembers which way to throw the chips, if the block being destroyed is the one this player is breaking. */
     public void breakStarted(BlockPos pos) {
+        if (repeating) {
+            return;
+        }
         brokenFace = null;
         Minecraft minecraft = Minecraft.getInstance();
         if (!engine.active() || !config.directionalDebris().enabled() || minecraft.player == null
@@ -157,25 +163,53 @@ public final class FxRuntime implements ViewTest {
         }
         brokenFace = hit.getDirection();
         brokenLook = minecraft.player.getLookAngle();
+        chipsLeft = config.directionalDebris().particleCount();
     }
 
-    public void breakEnded() {
+    /** Asks the game for the chips again until the chosen number has been made. */
+    public void breakEnded(ClientLevel in, BlockPos pos, BlockState state) {
+        if (repeating) {
+            return;
+        }
+        repeating = true;
+        for (int pass = 0; pass < 8 && brokenFace != null && chipsLeft > 0; pass++) {
+            int before = chipsLeft;
+            in.addDestroyBlockEffect(pos, state);
+            if (chipsLeft == before) {
+                break;
+            }
+        }
+        repeating = false;
         brokenFace = null;
     }
 
-    public void chip(Object particle) {
+    /** False to leave this particle out. */
+    public boolean chip(Object particle) {
         if (brokenFace == null || !(particle instanceof TerrainParticle)) {
-            return;
+            return true;
         }
+        if (chipsLeft <= 0) {
+            return false;
+        }
+        chipsLeft--;
+        MicroFxConfig.Debris look = config.directionalDebris();
+        double low = Math.min(look.minSize(), look.maxSize()), high = Math.max(look.minSize(), look.maxSize());
+        ((QuadParticleAccessor) particle).microfx$quadSize((float) (low + engine.random() * (high - low)) / 32);
         ParticleAccessor access = (ParticleAccessor) particle;
         velocity[0] = access.microfx$xd();
         velocity[1] = access.microfx$yd();
         velocity[2] = access.microfx$zd();
         DebrisBias.apply(velocity, brokenLook.x, brokenLook.y, brokenLook.z,
                 brokenFace.getStepX(), brokenFace.getStepY(), brokenFace.getStepZ(),
-                config.directionalDebris().velocityBias() * config.directionalDebris().intensity());
+                look.velocityBias());
+        // Denser debris stays closer together.
+        double spread = Math.max(0.2, 2 - look.density());
+        velocity[0] *= spread;
+        velocity[1] *= spread;
+        velocity[2] *= spread;
         access.microfx$xd(velocity[0]);
         access.microfx$yd(velocity[1]);
         access.microfx$zd(velocity[2]);
+        return true;
     }
 }

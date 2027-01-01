@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "com.itmecasey.microfx.neoforge.client.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["ClientLevelMixin", "ParticleAccessor", "ParticleEngineMixin"],
+  "client": ["ClientLevelMixin", "ParticleAccessor", "ParticleEngineMixin", "QuadParticleAccessor"],
   "injectors": { "defaultRequire": 1 }
 }

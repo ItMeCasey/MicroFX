@@ -11,10 +11,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** No event fires as a particle is added, and the break chips' velocity has to be turned right then. */
 @Mixin(ParticleEngine.class)
 abstract class ParticleEngineMixin {
-    @Inject(method = "add", at = @At("HEAD"))
+    @Inject(method = "add", at = @At("HEAD"), cancellable = true)
     private void microfx$add(Particle particle, CallbackInfo info) {
-        if (FxRuntime.instance != null) {
-            FxRuntime.instance.chip(particle);
+        if (FxRuntime.instance != null && !FxRuntime.instance.chip(particle)) {
+            info.cancel();
         }
     }
 }

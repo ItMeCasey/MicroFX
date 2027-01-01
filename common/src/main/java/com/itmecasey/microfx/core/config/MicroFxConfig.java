@@ -27,7 +27,16 @@ public interface MicroFxConfig {
 
         double maxDistance();
 
-        double intensity();
+        /** How thickly the effect sheds particles; 1 is normal. For break debris, how tightly the chips are packed. */
+        double density();
+
+        /** Most of this effect's particles alive at once. For break debris, the chips of one block. */
+        int particleCount();
+
+        /** Smallest and largest particle, in pixels of a block's texture. */
+        double minSize();
+
+        double maxSize();
     }
 
     interface Dust extends Module {

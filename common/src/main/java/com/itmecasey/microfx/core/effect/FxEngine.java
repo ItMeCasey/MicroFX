@@ -60,9 +60,16 @@ public final class FxEngine {
         return budget.remaining();
     }
 
-    public boolean spawn(Priority priority, byte kind, double x, double y, double z,
+    /** Adds one particle, sized and limited by its effect's settings. */
+    public boolean spawn(MicroFxConfig.Module look, Priority priority, byte kind, double x, double y, double z,
                          float vx, float vy, float vz, int argb, int lifeTicks) {
-        return budget.take() && pool.add(priority, kind, x, y, z, vx, vy, vz, argb, lifeTicks);
+        if (pool.live(kind) >= look.particleCount() || !budget.take()
+                || !pool.add(priority, kind, x, y, z, vx, vy, vz, argb, lifeTicks)) {
+            return false;
+        }
+        double low = Math.min(look.minSize(), look.maxSize()), high = Math.max(look.minSize(), look.maxSize());
+        pool.sizeNewest(priority, (float) (low + random() * (high - low)));
+        return true;
     }
 
     /** A number from 0 (inclusive) to 1 (exclusive), without allocating. */
@@ -73,7 +80,7 @@ public final class FxEngine {
         return (seed >>> 40) * 0x1.0p-24f;
     }
 
-    /** A base particle count scaled by a module's intensity, rounding the fraction up by chance. */
+    /** A base particle count scaled by a module's density, rounding the fraction up by chance. */
     public int count(double base) {
         int whole = (int) base;
         return random() < base - whole ? whole + 1 : whole;

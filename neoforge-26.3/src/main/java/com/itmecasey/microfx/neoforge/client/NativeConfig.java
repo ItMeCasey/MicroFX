@@ -18,40 +18,37 @@ final class NativeConfig implements MicroFxConfig {
 
     NativeConfig() {
         var b = BarelyCoreConfigs.builder(ModInfo.ID, BarelyCoreConfigs.Side.CLIENT, ModInfo.ID + "-client.toml");
-        enabled = b.comment("Turns every effect on or off.").define("enabled", true);
-        maxLive = b.comment("Most micro-particles alive at once.").define("maxLiveParticles", 800, 0, MAX_LIVE_HARD_LIMIT);
-        maxSpawns = b.comment("Most new micro-particles per tick.").define("maxSpawnsPerTick", 32, 0, 256);
+        enabled = key(b, "enabled").define("enabled", true);
+        maxLive = key(b, "maxLiveParticles").define("maxLiveParticles", 3000, 0, MAX_LIVE_HARD_LIMIT);
+        maxSpawns = key(b, "maxSpawnsPerTick").define("maxSpawnsPerTick", 160, 0, 200);
 
         b.push("ground_dust");
-        Shared d = new Shared(b, 28);
-        Supplier<Double> deceleration = b.comment("How sharp a slowdown raises dust, in blocks per tick.")
-                .define("minDeceleration", 0.08, 0.01, 1.0);
+        Shared d = new Shared(b, 28, 100, 10, 5, 12);
+        Supplier<Double> deceleration = key(b, "minDeceleration").define("minDeceleration", 0.08, 0.01, 1.0);
         b.pop();
 
         b.push("redstone_sparks");
-        Shared s = new Shared(b, 28);
-        Supplier<Integer> window = b.comment("Two switches within this many ticks make sparks.")
-                .define("minToggleWindowTicks", 6, 1, 40);
+        Shared s = new Shared(b, 28, 40, 10, 3, 7);
+        Supplier<Integer> window = key(b, "minToggleWindowTicks").define("minToggleWindowTicks", 6, 1, 40);
         b.pop();
 
         b.push("water_foam");
-        Shared f = new Shared(b, 48);
-        Supplier<Integer> interval = b.comment("Ticks taken to scan the area around you once.")
-                .define("scanIntervalTicks", 10, 2, 100);
+        Shared f = new Shared(b, 48, 150, 10, 3, 7);
+        Supplier<Integer> interval = key(b, "scanIntervalTicks").define("scanIntervalTicks", 10, 2, 100);
         b.pop();
 
         b.push("directional_debris");
-        Shared x = new Shared(b, 28);
-        Supplier<Double> bias = b.comment("How strongly break chips fly away from you.")
-                .define("velocityBias", 0.65, 0.0, 1.0);
+        // Its count is chips per block, not tens alive.
+        Shared x = new Shared(b, 28, 64, 1, 10, 20);
+        Supplier<Double> bias = key(b, "velocityBias").define("velocityBias", 0.65, 0.0, 1.0);
         b.pop();
 
         b.push("cave_dust");
-        cave = new Shared(b, 16);
+        cave = new Shared(b, 16, 40, 10, 2, 5);
         b.pop();
 
         b.push("waterfall_mist");
-        mist = new Shared(b, 48);
+        mist = new Shared(b, 48, 60, 10, 6, 14);
         b.pop();
         b.register();
 
@@ -77,6 +74,11 @@ final class NativeConfig implements MicroFxConfig {
         debris = new DebrisValues();
     }
 
+    /** Names the label's translation; whole numbers with a range of 200 or less show as sliders. */
+    private static BarelyCoreConfigs.Builder key(BarelyCoreConfigs.Builder b, String name) {
+        return b.translation(ModInfo.ID + ".config." + name);
+    }
+
     public boolean enabled() { return enabled.get(); }
     public int maxLiveParticles() { return maxLive.get(); }
     public int maxSpawnsPerTick() { return maxSpawns.get(); }
@@ -87,26 +89,37 @@ final class NativeConfig implements MicroFxConfig {
     public Module caveDust() { return cave; }
     public Module waterfallMist() { return mist; }
 
-    /** The settings every module has. */
+    /** The settings every effect has. Sizes are stored in tenths of a pixel so that they are sliders. */
     private static class Shared implements Module {
         private final Supplier<Boolean> on;
-        private final Supplier<Integer> distance;
-        private final Supplier<Double> strength;
+        private final Supplier<Integer> distance, count, thickness, smallest, largest;
+        private final int countStep;
 
-        Shared(BarelyCoreConfigs.Builder b, int range) {
-            on = b.define("enabled", true);
-            distance = b.comment("Blocks from the camera.").define("maxDistance", range, 4, range);
-            strength = b.comment("How much of the effect.").define("intensity", 1.0, 0.0, 2.0);
+        Shared(BarelyCoreConfigs.Builder b, int range, int number, int step, int small, int large) {
+            countStep = step;
+            on = key(b, "enabled").define("enabled", true);
+            count = key(b, step == 1 ? "chipCount" : "particleCount").define("particleCount", number, 0, 200);
+            thickness = key(b, "density").define("density", 100, 0, 200);
+            smallest = key(b, "minSize").define("minSize", small, 1, 40);
+            largest = key(b, "maxSize").define("maxSize", large, 1, 40);
+            distance = key(b, "maxDistance").define("maxDistance", range, 4, range);
         }
 
         Shared(Shared other) {
             on = other.on;
             distance = other.distance;
-            strength = other.strength;
+            count = other.count;
+            thickness = other.thickness;
+            smallest = other.smallest;
+            largest = other.largest;
+            countStep = other.countStep;
         }
 
         public boolean enabled() { return on.get(); }
         public double maxDistance() { return distance.get(); }
-        public double intensity() { return strength.get(); }
+        public double density() { return thickness.get() / 100.0; }
+        public int particleCount() { return count.get() * countStep; }
+        public double minSize() { return smallest.get() / 10.0; }
+        public double maxSize() { return largest.get() / 10.0; }
     }
 }

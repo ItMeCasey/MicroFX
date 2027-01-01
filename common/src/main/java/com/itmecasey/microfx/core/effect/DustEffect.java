@@ -13,10 +13,10 @@ public final class DustEffect implements ClientMicroEffect {
     private static final int HISTORY = 3;
     private static final int COOLDOWN = 5;
     /** Ticks between the little puffs of something walking. */
-    private static final int STRIDE = 4;
+    private static final int STRIDE = 3;
     private static final double WALKING = 0.03;
     /** The ground's color is mixed with this, or the dust vanishes into the ground it came from. */
-    private static final int PALE = 0xD8CBB0;
+    private static final int PALE = 0xD9C7A3;
     /** Movement faster than this in one tick is a teleport. */
     private static final double TELEPORT = 4.0;
 
@@ -106,7 +106,7 @@ public final class DustEffect implements ClientMicroEffect {
         }
         nextStride[slot] = gameTime + STRIDE;
         int color = pale(ground.getAsInt());
-        int puffs = engine.count((landed ? 8 : burst ? 5 : 2) * config.intensity());
+        int puffs = engine.count((landed ? 24 : burst ? 16 : 4) * config.density());
         for (int i = 0; i < puffs; i++) {
             float sx = (engine.random() - 0.5f) * 0.06f;
             float sz = (engine.random() - 0.5f) * 0.06f;
@@ -114,15 +114,15 @@ public final class DustEffect implements ClientMicroEffect {
                 sx -= (float) (bestX / best) * 0.05f;
                 sz -= (float) (bestZ / best) * 0.05f;
             }
-            engine.spawn(Priority.DUST, Kind.DUST,
+            engine.spawn(config, Priority.DUST, Kind.DUST,
                     x + (engine.random() - 0.5f) * 0.5, y + 0.06, z + (engine.random() - 0.5f) * 0.5,
-                    sx, 0.015f + engine.random() * 0.02f, sz, color, 14 + (int) (engine.random() * 9));
+                    sx, 0.02f + engine.random() * 0.025f, sz, color, 18 + (int) (engine.random() * 12));
         }
     }
 
     private static int pale(int argb) {
-        int rb = ((argb & 0xFF00FF) + (PALE & 0xFF00FF)) >>> 1 & 0xFF00FF;
-        int g = ((argb & 0x00FF00) + (PALE & 0x00FF00)) >>> 1 & 0x00FF00;
+        int rb = ((argb & 0xFF00FF) + 3 * (PALE & 0xFF00FF)) >>> 2 & 0xFF00FF;
+        int g = ((argb & 0x00FF00) + 3 * (PALE & 0x00FF00)) >>> 2 & 0x00FF00;
         return argb & 0xFF000000 | rb | g;
     }
 }

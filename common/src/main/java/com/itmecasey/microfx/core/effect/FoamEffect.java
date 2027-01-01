@@ -10,8 +10,8 @@ import com.itmecasey.microfx.core.pool.Priority;
  */
 public final class FoamEffect implements ClientMicroEffect {
     static final int CAPACITY = 4096;
-    /** Chance a seam sheds a fleck in a tick. */
-    private static final float FOAM_RATE = 0.22f;
+    /** Flecks a seam sheds in a tick. */
+    private static final float FOAM_RATE = 0.6f;
     /** The side number that marks the foot of a fall instead of a seam. */
     private static final int FALL = 4;
     private static final int VERTICAL = 16;
@@ -163,34 +163,36 @@ public final class FoamEffect implements ClientMicroEffect {
                 share -= spray(seams.x[i], seams.y[i], seams.z[i], share);
                 continue;
             }
-            if (!config.enabled() || engine.random() >= FOAM_RATE * config.intensity()) {
+            if (!config.enabled()) {
                 continue;
             }
-            // Anywhere along the edge, just on the water side of it.
-            double along = engine.random() - 0.5;
-            double px = seams.x[i] + 0.5 + DX[side] * 0.47 + DZ[side] * along;
-            double pz = seams.z[i] + 0.5 + DZ[side] * 0.47 + DX[side] * along;
-            double py = seams.y[i] + 0.005 + engine.random() * 0.004;
-            if (!engine.culler.visible(px, py, pz, config.maxDistance())) {
-                continue;
+            for (int n = engine.count(FOAM_RATE * config.density()); n > 0 && share > 0; n--) {
+                // Anywhere along the edge, just on the water side of it.
+                double along = engine.random() - 0.5;
+                double px = seams.x[i] + 0.5 + DX[side] * 0.47 + DZ[side] * along;
+                double pz = seams.z[i] + 0.5 + DZ[side] * 0.47 + DX[side] * along;
+                double py = seams.y[i] + 0.005 + engine.random() * 0.004;
+                if (!engine.culler.visible(px, py, pz, config.maxDistance())) {
+                    break;
+                }
+                int alpha = 150 + (int) (engine.random() * 90);
+                share--;
+                engine.spawn(config, Priority.FOAM, Kind.FOAM, px, py, pz,
+                        -DX[side], 0.08f + engine.random() * 0.22f, -DZ[side],
+                        alpha << 24 | 0xF4FBFF, 16 + (int) (engine.random() * 22));
             }
-            int alpha = 150 + (int) (engine.random() * 90);
-            share--;
-            engine.spawn(Priority.FOAM, Kind.FOAM, px, py, pz,
-                    -DX[side], 0.08f + engine.random() * 0.22f, -DZ[side],
-                    alpha << 24 | 0xF4FBFF, 16 + (int) (engine.random() * 22));
         }
     }
 
     private int spray(int x, double y, int z, int share) {
-        if (!mist.enabled() || !engine.culler.visible(x + 0.5, y + 0.9, z + 0.5, mist.maxDistance())) {
+        if (!mist.enabled() || !engine.culler.visible(x + 0.5, y, z + 0.5, mist.maxDistance())) {
             return 0;
         }
-        int used = Math.min(share, engine.count(1.5 * mist.intensity()));
+        int used = Math.min(share, engine.count(4 * mist.density()));
         for (int i = 0; i < used; i++) {
             float dx = engine.random() - 0.5f, dz = engine.random() - 0.5f;
-            engine.spawn(Priority.FOAM, Kind.MIST, x + 0.5 + dx, y + 0.9 + engine.random() * 0.2, z + 0.5 + dz,
-                    dx * 0.1f, 0.03f + engine.random() * 0.05f, dz * 0.1f, 0x80EAF4FF,
+            engine.spawn(mist, Priority.FOAM, Kind.MIST, x + 0.5 + dx, y - 0.05 + engine.random() * 0.15, z + 0.5 + dz,
+                    dx * 0.1f, 0.02f + engine.random() * 0.03f, dz * 0.1f, 0x80EAF4FF,
                     16 + (int) (engine.random() * 16));
         }
         return used;

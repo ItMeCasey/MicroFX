@@ -1,0 +1,15 @@
+{
+  "microfx.config.enabled": "Enabled",
+  "microfx.config.maxLiveParticles": "Max Particles",
+  "microfx.config.maxSpawnsPerTick": "Max New per Tick",
+  "microfx.config.particleCount": "Count (x10)",
+  "microfx.config.chipCount": "Chips per Block",
+  "microfx.config.density": "Density %",
+  "microfx.config.minSize": "Min Size (0.1 px)",
+  "microfx.config.maxSize": "Max Size (0.1 px)",
+  "microfx.config.maxDistance": "Max Distance",
+  "microfx.config.minDeceleration": "Min Deceleration",
+  "microfx.config.minToggleWindowTicks": "Toggle Window",
+  "microfx.config.scanIntervalTicks": "Scan Interval",
+  "microfx.config.velocityBias": "Velocity Bias"
+}

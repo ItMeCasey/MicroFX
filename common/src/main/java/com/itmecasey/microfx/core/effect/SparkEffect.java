@@ -47,9 +47,9 @@ public final class SparkEffect implements ClientMicroEffect {
         if (!rapid || !engine.culler.visible(blockX + 0.5, blockY + 0.2, blockZ + 0.5, config.maxDistance())) {
             return;
         }
-        int sparks = engine.count(2 * config.intensity());
+        int sparks = engine.count(6 * config.density());
         for (int i = 0; i < sparks; i++) {
-            engine.spawn(Priority.SPARK, Kind.SPARK,
+            engine.spawn(config, Priority.SPARK, Kind.SPARK,
                     blockX + 0.2 + engine.random() * 0.6, blockY + 0.2, blockZ + 0.2 + engine.random() * 0.6,
                     (engine.random() - 0.5f) * 0.05f, 0.04f + engine.random() * 0.04f, (engine.random() - 0.5f) * 0.05f,
                     COLORS[(int) (engine.random() * COLORS.length)], 8 + (int) (engine.random() * 8));

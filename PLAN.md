@@ -77,3 +77,7 @@ Subtle but clearly visible in normal play. Small pixel-sized quads. Dust matches
 - `cave_dust`: specks hanging in air with no sky light, sampled at random near the camera (16 blocks).
 - `waterfall_mist`: spray at the foot of falling water, found by the foam scan (48 blocks).
 - `water_foam` is small flecks washing out and back, not a line. `ground_dust` also puffs while walking, in a paler shade of the ground.
+
+## Settings (2027-01-01)
+
+Every effect has on/off, count, density, smallest and largest size, and range, edited in the Config screen from the mod list. `intensity` was replaced by density.

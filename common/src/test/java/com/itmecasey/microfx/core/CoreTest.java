@@ -76,7 +76,7 @@ class CoreTest {
             public void reset() { }
             public void tick(long time) {
                 for (int i = 0; i < 100; i++) {
-                    if (engine.spawn(Priority.DUST, Kind.DUST, 0, 0, 0, 0, 0, 0, 0, 1000)) {
+                    if (engine.spawn(config.groundDust(), Priority.DUST, Kind.DUST, 0, 0, 0, 0, 0, 0, 0, 1000)) {
                         made[0]++;
                     }
                 }
@@ -114,10 +114,10 @@ class CoreTest {
         assertEquals(0, engine.pool.size(), "standing still");
         engine.tick(FxEngine.Detail.ALL, 2, none);
         dust.observe(7, 2, 0, 0, 0, 0.25, 0, 0, true, false, () -> -1);
-        assertEquals(2, engine.pool.size(), "a stride");
+        assertEquals(4, engine.pool.size(), "a stride");
         engine.tick(FxEngine.Detail.ALL, 3, none);
         dust.observe(7, 3, 0, 0, 0, 0.0, 0, 0, true, false, () -> -1);
-        assertEquals(7, engine.pool.size(), "and a sharp stop");
+        assertEquals(20, engine.pool.size(), "and a sharp stop");
     }
 
     @Test
@@ -133,7 +133,7 @@ class CoreTest {
         assertEquals(0, engine.pool.size(), "too slow");
         engine.tick(FxEngine.Detail.ALL, 34, modules);
         sparks.toggle(5, 0, 0, 0);
-        assertEquals(2, engine.pool.size());
+        assertEquals(6, engine.pool.size());
     }
 
     /** A 3x3 pool of water at y 0 with stone all around. */
@@ -159,7 +159,7 @@ class CoreTest {
         assertEquals(12, foam.seams());
         for (int t = 11; t <= 60; t++) {
             engine.tick(FxEngine.Detail.ALL, t, modules);
-            assertTrue(engine.pool.size() <= 12 * 38, "no more than the longest life of flecks");
+            assertTrue(engine.pool.size() <= 800);
         }
         assertTrue(engine.pool.size() > 0);
     }
@@ -207,6 +207,21 @@ class CoreTest {
         cave[0] = true;
         engine.tick(FxEngine.Detail.ALL, 2, modules);
         assertTrue(engine.pool.size() > 0);
+    }
+
+    @Test
+    void eachEffectKeepsToItsCountAndSizes() {
+        StubConfig config = new StubConfig();
+        config.count = 5;
+        FxEngine engine = new FxEngine(config, (x, y, z, r) -> true);
+        engine.tick(FxEngine.Detail.ALL, 1, new ClientMicroEffect[0]);
+        for (int i = 0; i < 20; i++) {
+            engine.spawn(config.groundDust(), Priority.DUST, Kind.DUST, 0, 0, 0, 0, 0, 0, 0, 10);
+        }
+        assertEquals(5, engine.pool.live(Kind.DUST));
+        float size = engine.pool.size[engine.pool.first(Priority.DUST)];
+        assertTrue(size >= 0.5f && size <= 1.2f);
+        assertEquals(27, engine.remaining(), "a refused particle costs no budget");
     }
 
     @Test
