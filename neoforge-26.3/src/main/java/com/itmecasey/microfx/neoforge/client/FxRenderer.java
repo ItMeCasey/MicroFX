@@ -63,13 +63,14 @@ final class FxRenderer {
         for (Priority priority : ORDER) {
             for (int slot = pool.first(priority); slot != ParticlePool.NONE; slot = pool.next(slot)) {
                 byte kind = pool.kind[slot];
-                float age = (pool.age[slot] + partial) / pool.life[slot];
+                float step = partial * pool.speed[slot];
+                float age = (pool.age[slot] + step) / pool.life[slot];
                 double x = pool.x[slot], y = pool.y[slot], z = pool.z[slot];
                 if (kind != Kind.FOAM) {
                     // Carried forward through the current tick, so that it moves smoothly.
-                    x += pool.vx[slot] * partial;
-                    y += pool.vy[slot] * partial;
-                    z += pool.vz[slot] * partial;
+                    x += pool.vx[slot] * step;
+                    y += pool.vy[slot] * step;
+                    z += pool.vz[slot] * step;
                 }
                 pos.set((int) Math.floor(x), (int) Math.floor(y + 0.05), (int) Math.floor(z));
                 int color = pool.argb[slot];

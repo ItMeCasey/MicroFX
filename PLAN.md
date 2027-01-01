@@ -80,4 +80,4 @@ Subtle but clearly visible in normal play. Small pixel-sized quads. Dust matches
 
 ## Settings (2027-01-01)
 
-Every effect has on/off, count, density, smallest and largest size, and range, edited in the Config screen from the mod list. `intensity` was replaced by density.
+Every effect has on/off, count, density, speed, smallest and largest size, and range, edited in the Config screen from the mod list. `intensity` was replaced by density.

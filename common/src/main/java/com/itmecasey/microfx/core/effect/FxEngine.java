@@ -68,7 +68,7 @@ public final class FxEngine {
             return false;
         }
         double low = Math.min(look.minSize(), look.maxSize()), high = Math.max(look.minSize(), look.maxSize());
-        pool.sizeNewest(priority, (float) (low + random() * (high - low)));
+        pool.styleNewest(priority, (float) (low + random() * (high - low)), (float) look.speed());
         return true;
     }
 

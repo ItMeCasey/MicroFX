@@ -11,5 +11,20 @@
   "microfx.config.minDeceleration": "Min Deceleration",
   "microfx.config.minToggleWindowTicks": "Toggle Window",
   "microfx.config.scanIntervalTicks": "Scan Interval",
-  "microfx.config.velocityBias": "Velocity Bias"
+  "microfx.config.velocityBias": "Velocity Bias",
+  "microfx.config.speed": "Speed %",
+  "microfx.config.enabled.tooltip": "Turns this on or off.",
+  "microfx.config.maxLiveParticles.tooltip": "The most MicroFX particles on screen at once, all effects together.",
+  "microfx.config.maxSpawnsPerTick.tooltip": "The most new particles made each game tick, all effects together.",
+  "microfx.config.particleCount.tooltip": "The most particles this effect can have at once, in tens.",
+  "microfx.config.chipCount.tooltip": "How many chips fly out of a block you break.",
+  "microfx.config.density.tooltip": "How thickly particles appear. For break chips, how closely they stay together.",
+  "microfx.config.speed.tooltip": "How fast the particles move and fade.",
+  "microfx.config.minSize.tooltip": "The smallest particle, in tenths of a texture pixel.",
+  "microfx.config.maxSize.tooltip": "The largest particle, in tenths of a texture pixel.",
+  "microfx.config.maxDistance.tooltip": "How far from you the effect works, in blocks.",
+  "microfx.config.minDeceleration.tooltip": "How sharp a stop has to be to raise a bigger puff.",
+  "microfx.config.minToggleWindowTicks.tooltip": "A repeater or comparator sparks when it switches twice within this many ticks.",
+  "microfx.config.scanIntervalTicks.tooltip": "How many ticks one search for water takes. Higher is lighter and slower to update.",
+  "microfx.config.velocityBias.tooltip": "How strongly break chips fly away from you."
 }

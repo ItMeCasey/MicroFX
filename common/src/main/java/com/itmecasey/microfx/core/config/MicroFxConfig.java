@@ -34,6 +34,9 @@ public interface MicroFxConfig {
         int particleCount();
 
         /** Smallest and largest particle, in pixels of a block's texture. */
+        /** How fast the particles move and fade; 1 is normal. */
+        double speed();
+
         double minSize();
 
         double maxSize();

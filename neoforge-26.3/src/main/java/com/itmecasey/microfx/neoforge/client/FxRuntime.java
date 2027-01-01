@@ -203,7 +203,7 @@ public final class FxRuntime implements ViewTest {
                 brokenFace.getStepX(), brokenFace.getStepY(), brokenFace.getStepZ(),
                 look.velocityBias());
         // Denser debris stays closer together.
-        double spread = Math.max(0.2, 2 - look.density());
+        double spread = Math.max(0.2, 2 - look.density()) * look.speed();
         velocity[0] *= spread;
         velocity[1] *= spread;
         velocity[2] *= spread;

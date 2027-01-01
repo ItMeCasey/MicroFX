@@ -13,7 +13,9 @@ public final class ParticlePool {
     public final double[] x, y, z;
     public final float[] vx, vy, vz;
     public final int[] argb;
-    public final int[] age, life;
+    public final float[] age;
+    public final int[] life;
+    public final float[] speed;
     public final byte[] kind;
     public final float[] size;
     private final int[] live = new int[8];
@@ -33,7 +35,8 @@ public final class ParticlePool {
         vy = new float[capacity];
         vz = new float[capacity];
         argb = new int[capacity];
-        age = new int[capacity];
+        age = new float[capacity];
+        speed = new float[capacity];
         life = new int[capacity];
         kind = new byte[capacity];
         size = new float[capacity];
@@ -108,6 +111,7 @@ public final class ParticlePool {
         life[slot] = lifeTicks;
         kind[slot] = particleKind;
         size[slot] = 1;
+        speed[slot] = 1;
         live[particleKind]++;
         int p = rank.ordinal();
         priority[slot] = (byte) p;
@@ -122,9 +126,11 @@ public final class ParticlePool {
         return true;
     }
 
-    /** Sets the size of the particle just added at this priority. */
-    public void sizeNewest(Priority rank, float pixels) {
-        size[tail[rank.ordinal()]] = pixels;
+    /** Sets the size and speed of the particle just added at this priority. */
+    public void styleNewest(Priority rank, float pixels, float rate) {
+        int slot = tail[rank.ordinal()];
+        size[slot] = pixels;
+        speed[slot] = rate;
     }
 
     /** Ages and moves everything by one tick and frees what has expired. */
@@ -133,7 +139,7 @@ public final class ParticlePool {
             int slot = head[p];
             while (slot != NONE) {
                 int following = next[slot];
-                if (++age[slot] >= life[slot]) {
+                if ((age[slot] += speed[slot]) >= life[slot]) {
                     release(slot);
                 } else {
                     move(slot);
@@ -147,15 +153,18 @@ public final class ParticlePool {
         if (kind[slot] == Kind.FOAM) {
             return;
         }
-        x[slot] += vx[slot];
-        y[slot] += vy[slot];
-        z[slot] += vz[slot];
+        // A slower particle takes a smaller step of the same path.
+        float step = speed[slot];
+        x[slot] += vx[slot] * step;
+        y[slot] += vy[slot] * step;
+        z[slot] += vz[slot] * step;
         if (kind[slot] == Kind.SPARK) {
-            vy[slot] -= 0.008f;
-            vx[slot] *= 0.92f;
-            vz[slot] *= 0.92f;
+            float drag = 1 - 0.08f * step;
+            vy[slot] -= 0.008f * step;
+            vx[slot] *= drag;
+            vz[slot] *= drag;
         } else if (kind[slot] != Kind.MOTE) {
-            float drag = kind[slot] == Kind.MIST ? 0.92f : 0.8f;
+            float drag = 1 - (kind[slot] == Kind.MIST ? 0.08f : 0.2f) * step;
             vx[slot] *= drag;
             vy[slot] *= drag;
             vz[slot] *= drag;

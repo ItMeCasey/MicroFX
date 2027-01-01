@@ -18,6 +18,7 @@ final class StubConfig implements MicroFxConfig {
         public double maxDistance() { return 28; }
         public double density() { return intensity; }
         public int particleCount() { return count; }
+        public double speed() { return 1; }
         public double minSize() { return 0.5; }
         public double maxSize() { return 1.2; }
     }

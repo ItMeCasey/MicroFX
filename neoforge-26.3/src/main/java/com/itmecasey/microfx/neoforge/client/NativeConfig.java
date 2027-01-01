@@ -23,32 +23,32 @@ final class NativeConfig implements MicroFxConfig {
         maxSpawns = key(b, "maxSpawnsPerTick").define("maxSpawnsPerTick", 160, 0, 200);
 
         b.push("ground_dust");
-        Shared d = new Shared(b, 28, 100, 10, 5, 12);
+        Shared d = new Shared(b, 28, 100, 10, 50, 4, 7);
         Supplier<Double> deceleration = key(b, "minDeceleration").define("minDeceleration", 0.08, 0.01, 1.0);
         b.pop();
 
         b.push("redstone_sparks");
-        Shared s = new Shared(b, 28, 40, 10, 3, 7);
+        Shared s = new Shared(b, 28, 40, 10, 100, 3, 5);
         Supplier<Integer> window = key(b, "minToggleWindowTicks").define("minToggleWindowTicks", 6, 1, 40);
         b.pop();
 
         b.push("water_foam");
-        Shared f = new Shared(b, 48, 150, 10, 3, 7);
+        Shared f = new Shared(b, 48, 150, 10, 65, 3, 7);
         Supplier<Integer> interval = key(b, "scanIntervalTicks").define("scanIntervalTicks", 10, 2, 100);
         b.pop();
 
         b.push("directional_debris");
         // Its count is chips per block, not tens alive.
-        Shared x = new Shared(b, 28, 64, 1, 10, 20);
+        Shared x = new Shared(b, 28, 32, 1, 90, 10, 19);
         Supplier<Double> bias = key(b, "velocityBias").define("velocityBias", 0.65, 0.0, 1.0);
         b.pop();
 
         b.push("cave_dust");
-        cave = new Shared(b, 16, 40, 10, 2, 5);
+        cave = new Shared(b, 16, 140, 10, 129, 2, 5);
         b.pop();
 
         b.push("waterfall_mist");
-        mist = new Shared(b, 48, 60, 10, 6, 14);
+        mist = new Shared(b, 48, 60, 10, 100, 5, 8);
         b.pop();
         b.register();
 
@@ -92,14 +92,15 @@ final class NativeConfig implements MicroFxConfig {
     /** The settings every effect has. Sizes are stored in tenths of a pixel so that they are sliders. */
     private static class Shared implements Module {
         private final Supplier<Boolean> on;
-        private final Supplier<Integer> distance, count, thickness, smallest, largest;
+        private final Supplier<Integer> distance, count, thickness, pace, smallest, largest;
         private final int countStep;
 
-        Shared(BarelyCoreConfigs.Builder b, int range, int number, int step, int small, int large) {
+        Shared(BarelyCoreConfigs.Builder b, int range, int number, int step, int thick, int small, int large) {
             countStep = step;
             on = key(b, "enabled").define("enabled", true);
             count = key(b, step == 1 ? "chipCount" : "particleCount").define("particleCount", number, 0, 200);
-            thickness = key(b, "density").define("density", 100, 0, 200);
+            thickness = key(b, "density").define("density", thick, 0, 200);
+            pace = key(b, "speed").define("speed", 100, 10, 200);
             smallest = key(b, "minSize").define("minSize", small, 1, 40);
             largest = key(b, "maxSize").define("maxSize", large, 1, 40);
             distance = key(b, "maxDistance").define("maxDistance", range, 4, range);
@@ -110,6 +111,7 @@ final class NativeConfig implements MicroFxConfig {
             distance = other.distance;
             count = other.count;
             thickness = other.thickness;
+            pace = other.pace;
             smallest = other.smallest;
             largest = other.largest;
             countStep = other.countStep;
@@ -118,6 +120,7 @@ final class NativeConfig implements MicroFxConfig {
         public boolean enabled() { return on.get(); }
         public double maxDistance() { return distance.get(); }
         public double density() { return thickness.get() / 100.0; }
+        public double speed() { return pace.get() / 100.0; }
         public int particleCount() { return count.get() * countStep; }
         public double minSize() { return smallest.get() / 10.0; }
         public double maxSize() { return largest.get() / 10.0; }
