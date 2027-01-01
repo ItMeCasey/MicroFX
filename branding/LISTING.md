@@ -1,6 +1,6 @@
 # CurseForge Listing Kit — MicroFX
 
-- **Project ID:** not created yet
+- **Project ID:** 1927606 (slug `microfx`)
 - **Name:** MicroFX
 - **Slug:** `microfx`
 - **Logo:** `branding/icon/icon_512.png`
