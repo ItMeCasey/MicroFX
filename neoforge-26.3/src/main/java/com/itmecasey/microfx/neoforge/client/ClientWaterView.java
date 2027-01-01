@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+// core-bypass: reads vanilla water's falling state; Core's fluid classes are for registering new fluids
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.FluidState;
 
@@ -50,6 +51,7 @@ final class ClientWaterView implements WaterView {
     @Override
     public boolean isFallBase(int x, int y, int z) {
         FluidState fluid = level().getFluidState(pos.set(x, y, z));
+        // core-bypass: reads vanilla water's falling state; Core's fluid classes are for registering new fluids
         if (!fluid.is(FluidTags.WATER) || fluid.isSource() || !fluid.getValue(FlowingFluid.FALLING)) {
             return false;
         }
