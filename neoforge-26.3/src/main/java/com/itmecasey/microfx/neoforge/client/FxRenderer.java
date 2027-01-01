@@ -8,7 +8,7 @@ import com.itmecasey.microfx.core.pool.Priority;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
@@ -29,7 +29,9 @@ final class FxRenderer {
 
     private final FxRuntime runtime;
     private final RenderType type = RenderType.create("microfx_particle",
-            RenderSetup.builder(RenderPipelines.TRANSLUCENT_PARTICLE)
+            RenderSetup.builder(SingleQuadParticle.Layer.TRANSLUCENT.pipeline())
+                    .setOitPipelines(SingleQuadParticle.Layer.TRANSLUCENT.oitPipelineSet())
+                    .sortOnUpload()
                     .withTexture("Sampler0", Identifier.fromNamespaceAndPath(ModInfo.ID, "textures/particle/pixel.png"))
                     .useLightmap()
                     .createRenderSetup());
