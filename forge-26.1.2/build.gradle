@@ -69,6 +69,10 @@ repositories {
     maven {
         name = 'ItMeCasey Maven'
         url = 'https://itmecasey.com/maven'
+        // Same address as CI's mirror repository: without the login here Gradle may fetch mirrored jars anonymously.
+        def mavenUser = System.getenv('IMC_MAVEN_USER')
+        def mavenPass = System.getenv('IMC_MAVEN_PASSWORD')
+        if (mavenUser && mavenPass) credentials { username = mavenUser; password = mavenPass }
         content { includeGroup 'com.itmecasey' }
     }
 }
