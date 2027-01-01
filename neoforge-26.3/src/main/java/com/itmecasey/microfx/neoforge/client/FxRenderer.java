@@ -208,11 +208,12 @@ final class FxRenderer {
             }
             float cx, cy, cz;
             if (longItem) {
+                // A tool in a hanging arm points ahead, almost level.
                 float along = (i + 0.5f) / n * 0.95f + sample.y * 0.04f;
                 float across = sample.x * spread * 0.35f;
-                cx = (float) (x - eye.x) + forwardX * along * 0.8f - forwardZ * across;
-                cy = (float) (y - eye.y) + along * 0.55f + sample.z * spread * 0.35f;
-                cz = (float) (z - eye.z) + forwardZ * along * 0.8f + forwardX * across;
+                cx = (float) (x - eye.x) + forwardX * along - forwardZ * across;
+                cy = (float) (y - eye.y) + along * 0.1f + sample.z * spread * 0.35f;
+                cz = (float) (z - eye.z) + forwardZ * along + forwardX * across;
             } else {
                 cx = (float) (x - eye.x) + sample.x * spread;
                 cy = (float) (y - eye.y) + sample.y * spread;
