@@ -1,6 +1,18 @@
 package com.itmecasey.microfx.neoforge.client;
 
 import com.itmecasey.microfx.ModInfo;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.util.Mth;
+import net.minecraft.server.level.ParticleStatus;
+import net.minecraft.client.Minecraft;
+import com.itmecasey.microfx.core.aura.AuraStyle;
+import com.itmecasey.microfx.core.aura.Aura;
 import com.itmecasey.microfx.core.config.MicroFxConfig;
 import com.itmecasey.microfx.core.pool.Kind;
 import com.itmecasey.microfx.core.pool.ParticlePool;
@@ -27,21 +39,34 @@ final class FxRenderer {
     private static final Priority[] ORDER = Priority.values();
 
     private final FxRuntime runtime;
-    private final RenderType type = RenderType.create("microfx_particle",
-            RenderSetup.builder(SingleQuadParticle.Layer.TRANSLUCENT.pipeline())
-                    .setOitPipelines(SingleQuadParticle.Layer.TRANSLUCENT.oitPipelineSet())
-                    .sortOnUpload()
-                    .withTexture("Sampler0", Identifier.fromNamespaceAndPath(ModInfo.ID, "textures/particle/pixel.png"))
-                    .useLightmap()
-                    .createRenderSetup());
+    private final RenderType type = type(Identifier.fromNamespaceAndPath(ModInfo.ID, "textures/particle/pixel.png"));
+    private final RenderType[] glyphs = new RenderType[26];
+
+    private static RenderType type(Identifier texture) {
+        return RenderType.create("microfx_particle",
+                RenderSetup.builder(SingleQuadParticle.Layer.TRANSLUCENT.pipeline())
+                        .setOitPipelines(SingleQuadParticle.Layer.TRANSLUCENT.oitPipelineSet())
+                        .sortOnUpload()
+                        .withTexture("Sampler0", texture)
+                        .useLightmap()
+                        .createRenderSetup());
+    }
     private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
     private final SubmitNodeCollector.CustomGeometryRenderer draw = this::draw;
 
     // The frame's copy of the pool: four corners per quad, camera-relative.
-    private final float[] corners = new float[MicroFxConfig.MAX_LIVE_HARD_LIMIT * 12];
-    private final int[] colors = new int[MicroFxConfig.MAX_LIVE_HARD_LIMIT];
-    private final int[] lights = new int[MicroFxConfig.MAX_LIVE_HARD_LIMIT];
+    private static final int MAX_QUADS = MicroFxConfig.MAX_LIVE_HARD_LIMIT * 2;
+    private final float[] corners = new float[MAX_QUADS * 12];
+    private final int[] colors = new int[MAX_QUADS];
+    private final int[] lights = new int[MAX_QUADS];
     private int quads;
+
+    private final ItemAuras auras = new ItemAuras();
+    private final Aura.Sample sample = new Aura.Sample();
+    private final Letters world = new Letters();
+    /** One per hand: what is submitted is drawn later in the frame. */
+    private final Letters[] hands = {new Letters(), new Letters()};
+    private final Quads[] handSpecks = {new Quads(), new Quads()};
 
     FxRenderer(FxRuntime runtime) {
         this.runtime = runtime;
@@ -49,6 +74,7 @@ final class FxRenderer {
 
     void extract(ExtractLevelRenderStateEvent event) {
         quads = 0;
+        world.clear();
         Camera camera = event.getCamera();
         Vec3 eye = camera.position();
         runtime.frustum = event.getFrustum();
@@ -107,6 +133,236 @@ final class FxRenderer {
                 quads++;
             }
         }
+        holders(event, camera, eye, partial);
+    }
+
+    /** Items in other hands, in your own when seen from outside, and lying on the ground. */
+    private void holders(ExtractLevelRenderStateEvent event, Camera camera, Vec3 eye, float partial) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (!runtime.config.itemEffects() || minecraft.level == null) {
+            return;
+        }
+        float time = runtime.ticks() + partial;
+        Vector3fc left = camera.leftVector(), up = camera.upVector();
+        for (Entity entity : minecraft.level.entitiesForRendering()) {
+            if (entity.isInvisible()) {
+                continue;
+            }
+            if (entity instanceof ItemEntity dropped) {
+                around(dropped.getItem(), entity, 0, 0.3, 0, partial, time, eye, left, up);
+            } else if (entity instanceof LivingEntity living && !living.isSpectator()
+                    && (entity != minecraft.player || camera.isDetached())) {
+                float yaw = (float) Math.toRadians(living.yBodyRotO
+                        + Mth.wrapDegrees(living.yBodyRot - living.yBodyRotO) * partial);
+                double forwardX = -Math.sin(yaw), forwardZ = Math.cos(yaw);
+                for (int hand = 0; hand < 2; hand++) {
+                    boolean main = hand == 0;
+                    boolean rightSide = main == (living.getMainArm() == HumanoidArm.RIGHT);
+                    double side = (rightSide ? 1 : -1) * living.getBbWidth() * 0.65;
+                    around(main ? living.getMainHandItem() : living.getOffhandItem(), entity,
+                            -forwardZ * side + forwardX * 0.2, living.getBbHeight() * 0.44,
+                            forwardX * side + forwardZ * 0.2, partial, time + hand * 7, eye, left, up);
+                }
+            }
+        }
+    }
+
+    private void around(ItemStack stack, Entity entity, double dx, double dy, double dz, float partial, float time,
+                        Vec3 eye, Vector3fc left, Vector3fc up) {
+        AuraStyle style = auras.style(stack);
+        if (style == null) {
+            return;
+        }
+        MicroFxConfig.Module look = runtime.config.itemAura(style);
+        if (!look.enabled()) {
+            return;
+        }
+        double x = Mth.lerp(partial, entity.xo, entity.getX()) + dx;
+        double y = Mth.lerp(partial, entity.yo, entity.getY()) + dy;
+        double z = Mth.lerp(partial, entity.zo, entity.getZ()) + dz;
+        if (!runtime.engine.culler.visible(x, y, z, look.maxDistance(), 0.6)) {
+            return;
+        }
+        float spread = 0.3f * (float) Math.max(0.2, 2 - look.density());
+        int n = count(look);
+        int tint = style == AuraStyle.POTION ? ItemAuras.tint(stack) : 0;
+        double low = Math.min(look.minSize(), look.maxSize()), high = Math.max(look.minSize(), look.maxSize());
+        for (int i = 0; i < n && quads < MAX_QUADS; i++) {
+            Aura.sample(style, i, n, time * (float) look.speed(), entity.getId(), tint, sample);
+            if (sample.alpha <= 0.02f) {
+                continue;
+            }
+            float cx = (float) (x - eye.x) + sample.x * spread;
+            float cy = (float) (y - eye.y) + sample.y * spread;
+            float cz = (float) (z - eye.z) + sample.z * spread;
+            float half = (float) (low + sample.size * (high - low)) / 32;
+            int argb = (int) (255 * Math.min(1, sample.alpha)) << 24 | sample.rgb;
+            if (sample.letter >= 0) {
+                world.add(sample.letter, cx, cy, cz, half, left.x(), left.y(), left.z(), up.x(), up.y(), up.z(), argb);
+                continue;
+            }
+            billboard(corners, quads * 12, cx, cy, cz, half, left.x(), left.y(), left.z(), up.x(), up.y(), up.z());
+            colors[quads] = argb;
+            lights[quads] = FULL_BRIGHT;
+            quads++;
+        }
+    }
+
+    private int count(MicroFxConfig.Module look) {
+        int n = look.particleCount();
+        return Minecraft.getInstance().options.particles().get() == ParticleStatus.DECREASED ? (n + 1) / 2 : n;
+    }
+
+    /** The items in your own first-person view, drawn in the hand's own space so that they sit around it. */
+    void hand(RenderHandEvent event) {
+        ItemStack stack = event.getItemStack();
+        if (!runtime.engine.active() || !runtime.config.itemEffects()) {
+            return;
+        }
+        AuraStyle style = auras.style(stack);
+        if (style == null || !runtime.config.itemAura(style).enabled()) {
+            return;
+        }
+        MicroFxConfig.Module look = runtime.config.itemAura(style);
+        Minecraft minecraft = Minecraft.getInstance();
+        int index = event.getHand() == InteractionHand.MAIN_HAND ? 0 : 1;
+        boolean rightSide = (index == 0) == (minecraft.player.getMainArm() == HumanoidArm.RIGHT);
+        float x = rightSide ? 0.5f : -0.5f;
+        float y = -0.38f - event.getEquipProgress() * 0.6f;
+        float z = -0.72f;
+        float spread = 0.15f * (float) Math.max(0.2, 2 - look.density());
+        float time = (runtime.ticks() + event.getPartialTick() + index * 7) * (float) look.speed();
+        int n = count(look);
+        int tint = style == AuraStyle.POTION ? ItemAuras.tint(stack) : 0;
+        double low = Math.min(look.minSize(), look.maxSize()), high = Math.max(look.minSize(), look.maxSize());
+        Quads specks = handSpecks[index];
+        Letters letters = hands[index];
+        specks.count = 0;
+        letters.clear();
+        for (int i = 0; i < n && specks.count < Quads.MAX; i++) {
+            Aura.sample(style, i, n, time, index, tint, sample);
+            if (sample.alpha <= 0.02f) {
+                continue;
+            }
+            // Half size: this is much closer to the eye than anything in the world.
+            float half = (float) (low + sample.size * (high - low)) / 64;
+            float cx = x + sample.x * spread, cy = y + sample.y * spread, cz = z + sample.z * spread * 0.6f;
+            int argb = (int) (255 * Math.min(1, sample.alpha)) << 24 | sample.rgb;
+            if (sample.letter >= 0) {
+                letters.add(sample.letter, cx, cy, cz, half, -1, 0, 0, 0, 1, 0, argb);
+            } else {
+                specks.add(cx, cy, cz, half, argb);
+            }
+        }
+        PoseStack pose = event.getPoseStack();
+        if (specks.count > 0) {
+            event.getSubmitNodeCollector().submitCustomGeometry(pose, type, specks.draw);
+        }
+        letters.submit(event.getSubmitNodeCollector(), pose);
+    }
+
+    /** Four corners of a square facing the viewer: left-bottom, left-top, right-top, right-bottom. */
+    private static void billboard(float[] to, int at, float x, float y, float z, float half,
+                                  float leftX, float leftY, float leftZ, float upX, float upY, float upZ) {
+        float lx = leftX * half, ly = leftY * half, lz = leftZ * half;
+        float ux = upX * half, uy = upY * half, uz = upZ * half;
+        to[at] = x + lx - ux;
+        to[at + 1] = y + ly - uy;
+        to[at + 2] = z + lz - uz;
+        to[at + 3] = x + lx + ux;
+        to[at + 4] = y + ly + uy;
+        to[at + 5] = z + lz + uz;
+        to[at + 6] = x - lx + ux;
+        to[at + 7] = y - ly + uy;
+        to[at + 8] = z - lz + uz;
+        to[at + 9] = x - lx - ux;
+        to[at + 10] = y - ly - uy;
+        to[at + 11] = z - lz - uz;
+    }
+
+    private static void emit(PoseStack.Pose pose, VertexConsumer buffer, float[] from, int quad, int color, int light,
+                             boolean mirror) {
+        for (int i = 0; i < 4; i++) {
+            // Reversed, so that the front face is the one seen.
+            int at = quad * 12 + (3 - i) * 3;
+            buffer.addVertex(pose, from[at], from[at + 1], from[at + 2])
+                    .setColor(color)
+                    .setUv((i < 2) != mirror ? 0 : 1, i == 0 || i == 3 ? 1 : 0)
+                    .setLight(light);
+        }
+    }
+
+    /** The specks of one hand. */
+    private static final class Quads {
+        static final int MAX = 128;
+        final float[] corners = new float[MAX * 12];
+        final int[] colors = new int[MAX];
+        int count;
+        final SubmitNodeCollector.CustomGeometryRenderer draw = (pose, buffer) -> {
+            for (int quad = 0; quad < count; quad++) {
+                emit(pose, buffer, corners, quad, colors[quad], FULL_BRIGHT, false);
+            }
+        };
+
+        void add(float x, float y, float z, float half, int color) {
+            billboard(corners, count * 12, x, y, z, half, -1, 0, 0, 0, 1, 0);
+            colors[count++] = color;
+        }
+    }
+
+    /** Enchanting alphabet letters, drawn one texture at a time. */
+    private final class Letters {
+        static final int MAX = 128;
+        private final float[] corners = new float[MAX * 12];
+        private final int[] colors = new int[MAX];
+        private final int[] letters = new int[MAX];
+        private int count, used;
+        private final SubmitNodeCollector.CustomGeometryRenderer[] draws = new SubmitNodeCollector.CustomGeometryRenderer[26];
+
+        Letters() {
+            for (int letter = 0; letter < 26; letter++) {
+                int mine = letter;
+                draws[letter] = (pose, buffer) -> {
+                    for (int quad = 0; quad < count; quad++) {
+                        if (letters[quad] == mine) {
+                            emit(pose, buffer, corners, quad, colors[quad], FULL_BRIGHT, true);
+                        }
+                    }
+                };
+            }
+        }
+
+        void clear() {
+            count = 0;
+            used = 0;
+        }
+
+        void add(int letter, float x, float y, float z, float half, float leftX, float leftY, float leftZ,
+                 float upX, float upY, float upZ, int color) {
+            if (count == MAX) {
+                return;
+            }
+            billboard(corners, count * 12, x, y, z, half, leftX, leftY, leftZ, upX, upY, upZ);
+            colors[count] = color;
+            letters[count] = letter;
+            used |= 1 << letter;
+            count++;
+        }
+
+        void submit(SubmitNodeCollector collector, PoseStack pose) {
+            for (int letter = 0; letter < 26; letter++) {
+                if ((used & 1 << letter) != 0) {
+                    collector.submitCustomGeometry(pose, glyph(letter), draws[letter]);
+                }
+            }
+        }
+    }
+
+    private RenderType glyph(int letter) {
+        if (glyphs[letter] == null) {
+            glyphs[letter] = type(Identifier.withDefaultNamespace("textures/particle/sga_" + (char) ('a' + letter) + ".png"));
+        }
+        return glyphs[letter];
     }
 
     /** The brighter of this cell and the one above: inside a slab or stair the cell itself is black. */
@@ -127,18 +383,12 @@ final class FxRenderer {
         if (quads > 0) {
             event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), type, draw);
         }
+        world.submit(event.getSubmitNodeCollector(), event.getPoseStack());
     }
 
     private void draw(PoseStack.Pose pose, VertexConsumer buffer) {
         for (int quad = 0; quad < quads; quad++) {
-            for (int i = 0; i < 4; i++) {
-                // Reversed, so that the front face is the one seen.
-                int at = quad * 12 + (3 - i) * 3;
-                buffer.addVertex(pose, corners[at], corners[at + 1], corners[at + 2])
-                        .setColor(colors[quad])
-                        .setUv(i < 2 ? 0 : 1, i == 0 || i == 3 ? 1 : 0)
-                        .setLight(lights[quad]);
-            }
+            emit(pose, buffer, corners, quad, colors[quad], lights[quad], false);
         }
     }
 }

@@ -6,6 +6,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -23,5 +24,7 @@ public final class MicroFxClient {
         NeoForge.EVENT_BUS.addListener(ExtractLevelRenderStateEvent.class, renderer::extract);
         // core-bypass: Core has no world rendering hook, and only this mod needs one
         NeoForge.EVENT_BUS.addListener(SubmitCustomGeometryEvent.class, renderer::submit);
+        // core-bypass: Core has no first-person hand hook, and only this mod needs one
+        NeoForge.EVENT_BUS.addListener(RenderHandEvent.class, renderer::hand);
     }
 }

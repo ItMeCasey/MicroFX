@@ -11,6 +11,7 @@ Spend: none
 - [x] Feature code (w:5)
 - [x] Unit tests and headless self test pass locally (w:2)
 - [~] Playtest changes: foam flecks, walking dust, cave dust, waterfall mist (built, not yet seen) (w:3)
+- [~] Item effects: rarity, enchanted books and themed items (built, not yet seen) (w:4)
 - [ ] Casey has played it and approved it (w:1)
 
 ## Branding and listing

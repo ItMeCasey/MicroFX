@@ -2,6 +2,7 @@ package com.itmecasey.microfx.neoforge.client;
 
 import com.itmecasey.barelycore.api.config.BarelyCoreConfigs;
 import com.itmecasey.microfx.ModInfo;
+import com.itmecasey.microfx.core.aura.AuraStyle;
 import com.itmecasey.microfx.core.config.MicroFxConfig;
 
 import java.util.function.Supplier;
@@ -15,6 +16,8 @@ final class NativeConfig implements MicroFxConfig {
     private final Foam foam;
     private final Debris debris;
     private final Module cave, mist;
+    private final Supplier<Boolean> auraOn;
+    private final Module[] auras = new Module[AuraStyle.values().length];
 
     NativeConfig() {
         var b = BarelyCoreConfigs.builder(ModInfo.ID, BarelyCoreConfigs.Side.CLIENT, ModInfo.ID + "-client.toml");
@@ -50,6 +53,14 @@ final class NativeConfig implements MicroFxConfig {
         b.push("waterfall_mist");
         mist = new Shared(b, 48, 60, 10, 100, 5, 8);
         b.pop();
+        b.push("items");
+        auraOn = key(b, "itemEffects").define("enabled", true);
+        b.pop();
+        for (AuraStyle style : AuraStyle.values()) {
+            b.push(style.key());
+            auras[style.ordinal()] = new Shared(b, style);
+            b.pop();
+        }
         b.register();
 
         class DustValues extends Shared implements Dust {
@@ -88,6 +99,8 @@ final class NativeConfig implements MicroFxConfig {
     public Debris directionalDebris() { return debris; }
     public Module caveDust() { return cave; }
     public Module waterfallMist() { return mist; }
+    public boolean itemEffects() { return auraOn.get(); }
+    public Module itemAura(AuraStyle style) { return auras[style.ordinal()]; }
 
     /** The settings every effect has. Sizes are stored in tenths of a pixel so that they are sliders. */
     private static class Shared implements Module {
@@ -104,6 +117,17 @@ final class NativeConfig implements MicroFxConfig {
             smallest = key(b, "minSize").define("minSize", small, 1, 40);
             largest = key(b, "maxSize").define("maxSize", large, 1, 40);
             distance = key(b, "maxDistance").define("maxDistance", range, 4, range);
+        }
+
+        Shared(BarelyCoreConfigs.Builder b, AuraStyle style) {
+            countStep = 1;
+            on = key(b, "enabled").define("enabled", true);
+            count = key(b, "itemCount").define("particleCount", style.count, 0, 100);
+            thickness = key(b, "tightness").define("density", 100, 0, 200);
+            pace = key(b, "speed").define("speed", 100, 10, 200);
+            smallest = key(b, "minSize").define("minSize", style.minTenths, 1, 40);
+            largest = key(b, "maxSize").define("maxSize", style.maxTenths, 1, 40);
+            distance = key(b, "maxDistance").define("maxDistance", 24, 4, 48);
         }
 
         Shared(Shared other) {

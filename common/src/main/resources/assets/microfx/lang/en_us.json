@@ -26,5 +26,11 @@
   "microfx.config.minDeceleration.tooltip": "How sharp a stop has to be to raise a bigger puff.",
   "microfx.config.minToggleWindowTicks.tooltip": "A repeater or comparator sparks when it switches twice within this many ticks.",
   "microfx.config.scanIntervalTicks.tooltip": "How many ticks one search for water takes. Higher is lighter and slower to update.",
-  "microfx.config.velocityBias.tooltip": "How strongly break chips fly away from you."
+  "microfx.config.velocityBias.tooltip": "How strongly break chips fly away from you.",
+  "microfx.config.itemEffects": "Item Effects",
+  "microfx.config.itemEffects.tooltip": "Turns all particles around items on or off.",
+  "microfx.config.itemCount": "Particles per Item",
+  "microfx.config.itemCount.tooltip": "How many particles circle each item.",
+  "microfx.config.tightness": "Tightness %",
+  "microfx.config.tightness.tooltip": "How close the particles stay to the item."
 }

@@ -81,3 +81,10 @@ Subtle but clearly visible in normal play. Small pixel-sized quads. Dust matches
 ## Settings (2027-01-01)
 
 Every effect has on/off, count, density, speed, smallest and largest size, and range, edited in the Config screen from the mod list. `intensity` was replaced by density.
+
+## Item effects (2027-01-01)
+
+- Particles around items by rarity (uncommon, rare, epic), enchanting letters on enchanted books, and themed effects for fire, soul fire, lava, water, ender, star, totem, redstone, glow, potion, ocean, sculk, amethyst and dragon items.
+- Shown on your own hands, other players, mobs and dropped items; not item frames. Each effect has its own settings.
+- Positions are worked out from the clock, so nothing is stored or allocated. First person draws in the hand's space (`RenderHandEvent`).
+- Vanilla items are listed in `AuraCatalog`, so it works on any server. Item tags `microfx:aura/<name>` add more where a world provides them.

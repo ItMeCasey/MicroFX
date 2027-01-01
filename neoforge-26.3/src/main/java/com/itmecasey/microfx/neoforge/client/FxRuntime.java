@@ -64,6 +64,11 @@ public final class FxRuntime implements ViewTest {
                 new CaveDustEffect(engine, config.caveDust(), new ClientCaveView())};
     }
 
+    /** Ticks since the game started, for things that move by the clock. */
+    float ticks() {
+        return ticks;
+    }
+
     public FxEngine engine() {
         return engine;
     }

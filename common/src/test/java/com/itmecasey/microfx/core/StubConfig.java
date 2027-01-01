@@ -53,6 +53,12 @@ final class StubConfig implements MicroFxConfig {
         return new Base() { };
     }
 
+    public boolean itemEffects() { return true; }
+
+    public Module itemAura(com.itmecasey.microfx.core.aura.AuraStyle style) {
+        return new Base() { };
+    }
+
     public Debris directionalDebris() {
         class B extends Base implements Debris {
             public double velocityBias() { return bias; }

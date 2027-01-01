@@ -22,6 +22,12 @@ public interface MicroFxConfig {
 
     Module waterfallMist();
 
+    /** Whether items have particles around them at all. */
+    boolean itemEffects();
+
+    /** The settings of one item effect. Its count is particles per item, and its density how close they stay. */
+    Module itemAura(com.itmecasey.microfx.core.aura.AuraStyle style);
+
     interface Module {
         boolean enabled();
 
