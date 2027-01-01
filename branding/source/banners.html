@@ -1,0 +1,139 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    --bg0: #0f0e1a; --bg1: #1a1830; --edge: #2e2a46;
+    --accent: #2ec4d6; --accent-hi: #b4f6ff; --accent-lo: #1b7f95;
+    --text: #f4f2ff; --muted: #a9a4c8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg0); overflow: hidden; }
+  body { font-family: "Bahnschrift", "Segoe UI", sans-serif; color: var(--text); }
+  .stage { position: relative; overflow: hidden;
+    background:
+      radial-gradient(ellipse at 18% 40%, rgba(46,196,214,.18), transparent 55%),
+      radial-gradient(ellipse at 85% 70%, rgba(170,85,255,.16), transparent 50%),
+      linear-gradient(160deg, var(--bg1), var(--bg0)); }
+  .stage::before { content: ""; position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+    background-size: 32px 32px; }
+  .stage > * { position: relative; }
+  canvas { image-rendering: pixelated; display: block; }
+  .icon { image-rendering: pixelated; display: block; filter: drop-shadow(0 8px 20px rgba(0,0,0,.55)); }
+  .tag { font-size: 19px; color: var(--muted); letter-spacing: .5px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const FONT = {
+  A:[".###.","#...#","#...#","#####","#...#","#...#","#...#"],
+  B:["####.","#...#","#...#","####.","#...#","#...#","####."],
+  C:[".###.","#...#","#....","#....","#....","#...#",".###."],
+  D:["####.","#...#","#...#","#...#","#...#","#...#","####."],
+  E:["#####","#....","#....","####.","#....","#....","#####"],
+  F:["#####","#....","#....","####.","#....","#....","#...."],
+  G:[".###.","#...#","#....","#.###","#...#","#...#",".###."],
+  H:["#...#","#...#","#...#","#####","#...#","#...#","#...#"],
+  I:["###",".#.",".#.",".#.",".#.",".#.","###"],
+  J:["..###","...#.","...#.","...#.","#..#.","#..#.",".##.."],
+  K:["#...#","#..#.","#.#..","##...","#.#..","#..#.","#...#"],
+  L:["#....","#....","#....","#....","#....","#....","#####"],
+  M:["#...#","##.##","#.#.#","#.#.#","#...#","#...#","#...#"],
+  N:["#...#","##..#","#.#.#","#..##","#...#","#...#","#...#"],
+  O:[".###.","#...#","#...#","#...#","#...#","#...#",".###."],
+  P:["####.","#...#","#...#","####.","#....","#....","#...."],
+  Q:[".###.","#...#","#...#","#...#","#.#.#","#..#.",".##.#"],
+  R:["####.","#...#","#...#","####.","#.#..","#..#.","#...#"],
+  S:[".####","#....","#....",".###.","....#","....#","####."],
+  T:["#####","..#..","..#..","..#..","..#..","..#..","..#.."],
+  U:["#...#","#...#","#...#","#...#","#...#","#...#",".###."],
+  V:["#...#","#...#","#...#","#...#","#...#",".#.#.","..#.."],
+  W:["#...#","#...#","#...#","#.#.#","#.#.#","##.##","#...#"],
+  X:["#...#","#...#",".#.#.","..#..",".#.#.","#...#","#...#"],
+  Y:["#...#","#...#",".#.#.","..#..","..#..","..#..","..#.."],
+  Z:["#####","....#","...#.","..#..",".#...","#....","#####"],
+  "?":[".###.","#...#","....#","..##.","..#..",".....","..#.."],
+  "!":["#","#","#","#","#",".","#"],
+  ".":[".",".",".",".",".",".","#"],
+  "&":[".##..","#..#.","#.#..",".#.#.","#..#.","#..#.",".##.#"],
+  "-":["....","....","....","####","....","....","...."],
+  " ":["...","...","...","...","...","...","..."],
+};
+
+function drawPixelTitle(text, scale) {
+  text = text.toUpperCase();
+  let width = 0;
+  for (const ch of text) width += (FONT[ch] || FONT[" "])[0].length + 1;
+  const c = document.createElement("canvas");
+  c.width = (width + 1) * scale;
+  c.height = 9 * scale;
+  const ctx = c.getContext("2d");
+  const grad = ctx.createLinearGradient(0, 0, 0, 7 * scale);
+  grad.addColorStop(0, "#b4f6ff");
+  grad.addColorStop(1, "#1b7f95");
+
+  let x = 0;
+  for (const ch of text) {
+    const g = FONT[ch] || FONT[" "];
+    for (let r = 0; r < 7; r++) {
+      for (let col = 0; col < g[r].length; col++) {
+        if (g[r][col] === "#") {
+          ctx.fillStyle = "#08070f";
+          ctx.fillRect((x + col) * scale + scale, r * scale + scale, scale, scale);
+          ctx.fillStyle = grad;
+          ctx.fillRect((x + col) * scale, r * scale, scale, scale);
+        }
+      }
+    }
+    x += g[0].length + 1;
+  }
+  return c;
+}
+
+const hash = location.hash.slice(1) || "banner";
+const root = document.getElementById("root");
+const iconUrl = "../icon/icon_256.png";
+
+if (hash === "banner") {
+  const s = document.createElement("div");
+  s.className = "stage";
+  s.style.cssText = "width:800px;height:150px;display:flex;align-items:center;gap:24px;padding:0 36px;border-bottom:2px solid #2ec4d6;";
+  const im = document.createElement("img");
+  im.src = iconUrl;
+  im.className = "icon";
+  im.style.cssText = "width:96px;height:96px;";
+  const box = document.createElement("div");
+  box.appendChild(drawPixelTitle("MICROFX", 6));
+  const tag = document.createElement("div");
+  tag.className = "tag";
+  tag.textContent = "Tiny effects that make the world feel alive";
+  box.appendChild(tag);
+  s.appendChild(im);
+  s.appendChild(box);
+  root.appendChild(s);
+} else if (hash.startsWith("h_")) {
+  const titles = {
+    h_world: "IN THE WORLD",
+    h_items: "ITEMS",
+    h_settings: "SETTINGS",
+    h_faq: "FAQ",
+  };
+  const s = document.createElement("div");
+  s.className = "stage";
+  s.style.cssText = "width:800px;height:46px;display:flex;align-items:center;gap:12px;padding:0 18px;border-bottom:1px solid #2e2a46;";
+  const im = document.createElement("img");
+  im.src = iconUrl;
+  im.className = "icon";
+  im.style.cssText = "width:30px;height:30px;";
+  s.appendChild(im);
+  s.appendChild(drawPixelTitle(titles[hash] || hash.slice(2).toUpperCase(), 3));
+  root.appendChild(s);
+}
+</script>
+</body>
+</html>

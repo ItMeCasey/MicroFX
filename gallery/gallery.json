@@ -1,0 +1,20 @@
+[
+  {
+    "file": "item_rarity.png",
+    "title": "MicroFX — Rarity effects",
+    "description": "Rare and epic swords and an enchanted book, each with its own particles.",
+    "uploaded": null
+  },
+  {
+    "file": "themed_items.png",
+    "title": "MicroFX — Themed items",
+    "description": "Totem, nether star, ender pearl, buckets and torches shedding their own effects.",
+    "uploaded": null
+  },
+  {
+    "file": "water.png",
+    "title": "MicroFX — Shoreline and waterfall",
+    "description": "Foam washing along the edges and mist where the water lands.",
+    "uploaded": null
+  }
+]

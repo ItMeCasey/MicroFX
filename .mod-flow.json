@@ -1,5 +1,5 @@
 {
-  "stage": "played",
+  "stage": "branded",
   "id": "microfx",
   "name": "MicroFX",
   "repo": "ItMeCasey/MicroFX",
@@ -12,5 +12,6 @@
   "played": {
     "date": "2027-01-01",
     "quote": "it looks great. let's do the branding"
-  }
+  },
+  "no_diorama": "Particle-only mod with no blocks or items to render; the gallery is in-game captures"
 }
