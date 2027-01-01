@@ -17,8 +17,8 @@ Spend: none
 ## Branding and listing
 - [x] Icon picked, banners, description and listing (w:2)
 - [x] CurseForge project created and id recorded (w:1)
-- [ ] Wiki built (w:2)
-- [ ] Wiki live (w:1)
+- [x] Wiki built (w:2)
+- [x] Wiki live (w:1)
 
 ## Testing and release
 - [ ] Shared CI installed and green (w:1)
