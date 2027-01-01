@@ -1,10 +1,11 @@
 {
-  "stage": "created",
+  "stage": "tested",
   "id": "microfx",
   "name": "MicroFX",
   "repo": "ItMeCasey/MicroFX",
   "private": false,
   "approved": "Yes, create it",
   "module": "neoforge-26.3",
-  "core": true
+  "core": true,
+  "tested_commit": "064ea00c38e291ec94a677d1137d9aa71759008c"
 }
