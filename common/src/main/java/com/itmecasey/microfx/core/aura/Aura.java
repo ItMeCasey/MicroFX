@@ -78,21 +78,17 @@ public final class Aura {
                 out.alpha = (1 - p) * (smoke ? 0.55f : 1);
                 out.size = smoke ? 0.6f + p * 0.4f : h4 * (1 - p);
             }
-            case LAVA -> {
+            // Water moves exactly as lava does, in blue.
+            case LAVA, WATER -> {
+                boolean water = style == AuraStyle.WATER;
                 float p = frac(time / 28 + h1);
                 if (i % 2 == 0) {
-                    set(out, (h2 - 0.5f), 0.8f - p * p * 2.4f, (h3 - 0.5f), 0xFF7A10);
+                    set(out, (h2 - 0.5f), 0.8f - p * p * 2.4f, (h3 - 0.5f), water ? 0x4C8CFF : 0xFF7A10);
                 } else {
                     float a = h2 * TAU;
-                    set(out, cos(a) * p * 1.6f, p * 2.2f - p * p * 2.8f, sin(a) * p * 1.6f, 0xFFC830);
+                    set(out, cos(a) * p * 1.6f, p * 2.2f - p * p * 2.8f, sin(a) * p * 1.6f, water ? 0xA8D0FF : 0xFFC830);
                 }
                 out.alpha = 1 - p * p;
-            }
-            case WATER -> {
-                float p = frac(time / 36 + turn);
-                // From the rim downward.
-                set(out, (h2 - 0.5f) * 0.8f, 0.8f - p * p * 2.4f, (h3 - 0.5f) * 0.8f, 0x4C8CFF);
-                out.alpha = p < 0.8f ? 1 : (1 - p) * 5;
             }
             case ENDER -> {
                 float p = frac(time / 30 + h1);

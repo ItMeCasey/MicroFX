@@ -5,7 +5,7 @@ public enum AuraStyle {
     // count, smallest and largest size in tenths of a pixel
     UNCOMMON(5, 3, 5), RARE(10, 3, 6), EPIC(24, 3, 6),
     BOOK(9, 8, 12),
-    FIRE(14, 3, 6), SOUL_FIRE(14, 3, 6), LAVA(10, 3, 6), WATER(7, 3, 5),
+    FIRE(14, 3, 6), SOUL_FIRE(14, 3, 6), LAVA(10, 3, 6), WATER(10, 3, 6),
     ENDER(18, 2, 5), STAR(24, 3, 5), TOTEM(18, 3, 5), REDSTONE(10, 2, 4),
     GLOW(10, 3, 5), POTION(10, 3, 6), OCEAN(16, 3, 5), SCULK(24, 3, 5),
     AMETHYST(6, 3, 6), DRAGON(14, 6, 12);
