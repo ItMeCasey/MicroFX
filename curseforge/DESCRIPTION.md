@@ -6,7 +6,7 @@
 
 **Small client-side effects that make the world and the items you hold feel alive.**
 
-Dust under your feet, foam along the shore, mist below waterfalls, sparks on your clocks and a little magic around the things you carry. MicroFX is entirely on your side of the screen, so it works wherever you play.
+Dust under your feet, foam along the shore, mist below waterfalls, sparks on your clocks and a little magic around the things you carry. MicroFX is entirely on your side of the screen.
 
 &nbsp;
 
@@ -14,7 +14,7 @@ Dust under your feet, foam along the shore, mist below waterfalls, sparks on you
 
 &nbsp;
 
-- **Ground Dust:** Puffs under you, animals, minecarts and dropped items as they walk, stop and land.
+- **Ground Dust:** Puffs under you, animals, minecarts and dropped items as they walk and stop, and under you when you land.
 - **Redstone Sparks:** Fast repeaters and comparators throw embers, so a running clock is easy to spot.
 - **Water Foam:** Flecks wash in and out along the shore.
 - **Waterfall Mist:** Spray where falling water lands.
@@ -38,7 +38,7 @@ Dust under your feet, foam along the shore, mist below waterfalls, sparks on you
 
 &nbsp;
 
-Every effect has its own switch, count, density, speed, particle size and range, all in the in-game config screen with a description on hover.
+Every effect has its own switch, count, density (tightness for item effects), speed, particle size and range, all in the in-game config screen with a description on hover.
 
 &nbsp;
 
@@ -50,6 +50,6 @@ Every effect has its own switch, count, density, speed, particle size and range,
 
 **Does it add items or blocks?** No, it only adds particles.
 
-**Too much going on?** Lower an effect's count or density, or switch it off. The game's Particles setting is followed too.
+**Too much going on?** Lower an effect's count or switch it off. The game's Particles setting is followed too.
 
 **Can I use this in my modpack?** Yes!
