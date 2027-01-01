@@ -13,7 +13,7 @@ final class ClientCaveView implements CaveView {
     public boolean isCaveAir(int x, int y, int z) {
         ClientLevel level = Minecraft.getInstance().level;
         pos.set(x, y, z);
-        // A dimension without skylight has no sky to be cut off from, so it counts only where it has a roof.
+        // A dimension without skylight has no sky to be cut off from, so it has no cave dust.
         return level.hasChunk(x >> 4, z >> 4) && level.getBlockState(pos).isAir()
                 && level.getBrightness(LightLayer.SKY, pos) == 0 && level.dimensionType().hasSkyLight();
     }

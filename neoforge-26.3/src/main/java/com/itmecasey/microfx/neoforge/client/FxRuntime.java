@@ -52,6 +52,7 @@ public final class FxRuntime implements ViewTest {
     private Direction brokenFace;
     private Vec3 brokenLook;
     private int chipsLeft;
+    private float chipShare;
     private boolean repeating;
 
     FxRuntime(MicroFxConfig config) {
@@ -66,7 +67,8 @@ public final class FxRuntime implements ViewTest {
 
     /** Ticks since the game started, for things that move by the clock. */
     float ticks() {
-        return ticks;
+        // Wraps once an hour, so that it stays exact as a float.
+        return ticks % 72000;
     }
 
     public FxEngine engine() {
@@ -169,6 +171,8 @@ public final class FxRuntime implements ViewTest {
         brokenFace = hit.getDirection();
         brokenLook = minecraft.player.getLookAngle();
         chipsLeft = config.directionalDebris().particleCount();
+        // A full block makes 64 chips in grid order, so fewer are picked at random from all over it.
+        chipShare = Math.min(1, chipsLeft / 64f);
     }
 
     /** Asks the game for the chips again until the chosen number has been made. */
@@ -177,7 +181,7 @@ public final class FxRuntime implements ViewTest {
             return;
         }
         repeating = true;
-        for (int pass = 0; pass < 8 && brokenFace != null && chipsLeft > 0; pass++) {
+        for (int pass = 0; pass < 8 && brokenFace != null && chipShare >= 1 && chipsLeft > 0; pass++) {
             int before = chipsLeft;
             in.addDestroyBlockEffect(pos, state);
             if (chipsLeft == before) {
@@ -193,7 +197,7 @@ public final class FxRuntime implements ViewTest {
         if (brokenFace == null || !(particle instanceof TerrainParticle)) {
             return true;
         }
-        if (chipsLeft <= 0) {
+        if (chipsLeft <= 0 || chipShare < 1 && engine.random() >= chipShare) {
             return false;
         }
         chipsLeft--;

@@ -41,8 +41,8 @@ public final class AuraCatalog {
     /** Held at an angle and much longer than wide, so particles have to run along it. */
     public static boolean isLong(String path) {
         return path.endsWith("_sword") || path.endsWith("_axe") || path.endsWith("_pickaxe") || path.endsWith("_shovel")
-                || path.endsWith("_hoe") || path.endsWith("_spear") || path.endsWith("_rod") || path.equals("mace")
-                || path.equals("trident") || path.equals("stick") || path.equals("bone");
+                || path.endsWith("_hoe") || path.equals("mace") || path.equals("stick") || path.equals("bone")
+                || path.equals("blaze_rod") || path.equals("breeze_rod") || path.equals("end_rod");
     }
 
     private AuraCatalog() {

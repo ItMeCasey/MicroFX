@@ -1,6 +1,7 @@
 package com.itmecasey.microfx.neoforge.client;
 
 import com.itmecasey.microfx.ModInfo;
+import net.minecraft.world.entity.Pose;
 import org.joml.Vector3f;
 import org.joml.Matrix4f;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -158,7 +159,9 @@ final class FxRenderer {
             if (entity instanceof ItemEntity dropped) {
                 around(dropped.getItem(), entity, 0, 0.3, 0, partial, time, eye, left, up);
             } else if (entity instanceof LivingEntity living && !living.isSpectator()
-                    && (entity != minecraft.player || camera.isDetached())) {
+                    && (entity != minecraft.player || camera.isDetached())
+                    // Lying, swimming and gliding put the hands somewhere else.
+                    && (living.getPose() == Pose.STANDING || living.getPose() == Pose.CROUCHING)) {
                 float yaw = (float) Math.toRadians(living.yBodyRotO
                         + Mth.wrapDegrees(living.yBodyRot - living.yBodyRotO) * partial);
                 double forwardX = -Math.sin(yaw), forwardZ = Math.cos(yaw);
@@ -197,7 +200,9 @@ final class FxRenderer {
         boolean longItem = entity instanceof LivingEntity && ItemAuras.isLong(stack);
         float forwardX = 0, forwardZ = 0;
         if (longItem) {
-            float yaw = (float) Math.toRadians(((LivingEntity) entity).yBodyRot);
+            LivingEntity holder = (LivingEntity) entity;
+            float yaw = (float) Math.toRadians(holder.yBodyRotO
+                    + Mth.wrapDegrees(holder.yBodyRot - holder.yBodyRotO) * partial);
             forwardX = -Mth.sin(yaw);
             forwardZ = Mth.cos(yaw);
         }
@@ -249,6 +254,10 @@ final class FxRenderer {
         }
         MicroFxConfig.Module look = runtime.config.itemAura(style);
         Minecraft minecraft = Minecraft.getInstance();
+        // Eating, drawing a bow and the like move the item in ways these particles do not follow.
+        if (minecraft.player.isUsingItem() && minecraft.player.getUsedItemHand() == event.getHand()) {
+            return;
+        }
         int index = event.getHand() == InteractionHand.MAIN_HAND ? 0 : 1;
         boolean rightSide = (index == 0) == (minecraft.player.getMainArm() == HumanoidArm.RIGHT);
         float side = rightSide ? 1 : -1;
@@ -316,7 +325,7 @@ final class FxRenderer {
             held.rotateY(side * 45 * Mth.DEG_TO_RAD).scale(0.4f);
         } else {
             held.translate(side * 1.13f / 16, 3.2f / 16, 1.13f / 16)
-                    .rotateXYZ(0, side * -90 * Mth.DEG_TO_RAD, side * 25 * Mth.DEG_TO_RAD)
+                    .rotateXYZ(0, -90 * Mth.DEG_TO_RAD, 25 * Mth.DEG_TO_RAD)
                     .scale(0.68f);
         }
     }
@@ -380,7 +389,7 @@ final class FxRenderer {
 
     /** Enchanting alphabet letters, drawn one texture at a time. */
     private final class Letters {
-        static final int MAX = 128;
+        static final int MAX = 512;
         private final float[] corners = new float[MAX * 12];
         private final int[] colors = new int[MAX];
         private final int[] letters = new int[MAX];

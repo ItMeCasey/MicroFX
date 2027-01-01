@@ -157,6 +157,9 @@ public final class FoamEffect implements ClientMicroEffect {
         Seams seams = ready;
         // At most half of what is left, so sparks and dust always have room.
         int share = (engine.remaining() + 1) / 2;
+        // On big water every shore gets sparser foam, so the far ones are not starved. A fleck lives about 27 ticks.
+        double rate = Math.min(FOAM_RATE * config.density(),
+                Math.min(share, config.particleCount() / 27.0) / Math.max(1, seams.count));
         for (int i = 0; i < seams.count && share > 0; i++) {
             int side = seams.side[i];
             if (side == FALL) {
@@ -166,7 +169,7 @@ public final class FoamEffect implements ClientMicroEffect {
             if (!config.enabled()) {
                 continue;
             }
-            for (int n = engine.count(FOAM_RATE * config.density()); n > 0 && share > 0; n--) {
+            for (int n = engine.count(rate); n > 0 && share > 0; n--) {
                 // Anywhere along the edge, just on the water side of it.
                 double along = engine.random() - 0.5;
                 double px = seams.x[i] + 0.5 + DX[side] * 0.47 + DZ[side] * along;
