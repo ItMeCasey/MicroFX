@@ -26,8 +26,8 @@ Spend: none
 - [ ] First beta on CurseForge (w:1)
 
 ## Ports
-- [x] Shared 26.x client code and NeoForge 26.1.2, 26.2, 26.3 and 26.4 compile with tests passing (w:3)
-- [ ] NeoForge 26.1.2, 26.2 and 26.4 checked in game (w:1)
-- [~] Forge 26.1.2, 26.2, 26.3 and 26.4 (w:3)
-- [~] Fabric 26.1.2, 26.2, 26.3 and 26.4 (w:3)
-- [~] NeoForge 1.21.1, Forge 1.20.1 and 1.21.1, Fabric 1.20.1 and 1.21.1 (w:5)
+- [x] Shared 26.x client code and NeoForge 26.1.2, 26.2, 26.3 and 26.4 pass the server, client and join checks (w:3)
+- [x] Forge 26.1.2, 26.2, 26.3 and 26.4 pass the server, client and join checks (w:3)
+- [x] Fabric 26.1.2, 26.2, 26.3 and 26.4 pass the server, client and join checks (w:3)
+- [x] NeoForge 1.21.1, Forge 1.20.1 and 1.21.1, Fabric 1.20.1 and 1.21.1 pass the server, client and join checks (w:5)
+- [ ] Effects on the ported builds looked at by eye (w:1)
