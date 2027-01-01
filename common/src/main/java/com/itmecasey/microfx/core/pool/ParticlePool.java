@@ -136,10 +136,11 @@ public final class ParticlePool {
             vy[slot] -= 0.008f;
             vx[slot] *= 0.92f;
             vz[slot] *= 0.92f;
-        } else {
-            vx[slot] *= 0.8f;
-            vy[slot] *= 0.8f;
-            vz[slot] *= 0.8f;
+        } else if (kind[slot] != Kind.MOTE) {
+            float drag = kind[slot] == Kind.MIST ? 0.92f : 0.8f;
+            vx[slot] *= drag;
+            vy[slot] *= drag;
+            vz[slot] *= drag;
         }
     }
 

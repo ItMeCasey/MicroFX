@@ -5,18 +5,22 @@ import com.itmecasey.microfx.core.pool.Kind;
 import com.itmecasey.microfx.core.pool.Priority;
 
 /**
- * Foam along the seam where surface water meets a solid block. The area around the camera is scanned a slice per tick;
- * the seams found are then replayed, each on its own beat.
+ * Foam where surface water meets a solid block, and mist at the foot of waterfalls. One scan of the area around the
+ * camera, a slice per tick, finds both; the places found then shed small particles at random.
  */
 public final class FoamEffect implements ClientMicroEffect {
-    public static final int PERIOD = 40;
     static final int CAPACITY = 4096;
+    /** Chance a seam sheds a fleck in a tick. */
+    private static final float FOAM_RATE = 0.22f;
+    /** The side number that marks the foot of a fall instead of a seam. */
+    private static final int FALL = 4;
     private static final int VERTICAL = 16;
     private static final int[] DX = {1, -1, 0, 0};
     private static final int[] DZ = {0, 0, 1, -1};
 
     private final FxEngine engine;
     private final MicroFxConfig.Foam config;
+    private final MicroFxConfig.Module mist;
     private final WaterView world;
 
     private Seams ready;
@@ -26,11 +30,13 @@ public final class FoamEffect implements ClientMicroEffect {
     private int offsetRadius = -1;
     private int centerX, centerY, centerZ, radius, column;
 
-    public FoamEffect(FxEngine engine, MicroFxConfig.Foam config, WaterView world) {
-        this(engine, config, world, CAPACITY);
+    public FoamEffect(FxEngine engine, MicroFxConfig.Foam config, MicroFxConfig.Module mist, WaterView world) {
+        this(engine, config, mist, world, CAPACITY);
     }
 
-    public FoamEffect(FxEngine engine, MicroFxConfig.Foam config, WaterView world, int capacity) {
+    public FoamEffect(FxEngine engine, MicroFxConfig.Foam config, MicroFxConfig.Module mist, WaterView world,
+                      int capacity) {
+        this.mist = mist;
         this.ready = new Seams(capacity);
         this.scanning = new Seams(capacity);
         this.engine = engine;
@@ -64,12 +70,12 @@ public final class FoamEffect implements ClientMicroEffect {
 
     @Override
     public void tick(long gameTime) {
-        if (!config.enabled()) {
+        if (!config.enabled() && !mist.enabled()) {
             reset();
             return;
         }
         scan();
-        emit(gameTime);
+        emit();
     }
 
     private void scan() {
@@ -77,7 +83,7 @@ public final class FoamEffect implements ClientMicroEffect {
             centerX = (int) Math.floor(engine.culler.cameraX());
             centerY = (int) Math.floor(engine.culler.cameraY());
             centerZ = (int) Math.floor(engine.culler.cameraZ());
-            radius = (int) config.maxDistance();
+            radius = (int) Math.max(config.maxDistance(), mist.maxDistance());
             scanning.count = 0;
             order(radius);
         }
@@ -132,7 +138,10 @@ public final class FoamEffect implements ClientMicroEffect {
                 continue;
             }
             for (int y = from, end = Math.min(top, from | 15); y <= end; y++) {
-                if (!world.isSurfaceWater(x, y, z)) {
+                if (mist.enabled() && world.isFallBase(x, y, z)) {
+                    scanning.add(x, y, z, FALL);
+                }
+                if (!config.enabled() || !world.isSurfaceWater(x, y, z)) {
                     continue;
                 }
                 for (int side = 0; side < DX.length; side++) {
@@ -144,29 +153,47 @@ public final class FoamEffect implements ClientMicroEffect {
         }
     }
 
-    private void emit(long gameTime) {
+    private void emit() {
         Seams seams = ready;
-        // At most half of what is left, so sparks and dust always have room and the pool never evicts live foam.
+        // At most half of what is left, so sparks and dust always have room.
         int share = (engine.remaining() + 1) / 2;
         for (int i = 0; i < seams.count && share > 0; i++) {
-            int hash = (seams.x[i] * 31 + seams.z[i]) * 31 + seams.side[i];
-            if (Math.floorMod(gameTime + hash, (long) PERIOD) != 0) {
-                continue;
-            }
-            // On the water side of the seam, pointing away from the solid block.
             int side = seams.side[i];
-            double px = seams.x[i] + 0.5 + DX[side] * 0.47;
-            double pz = seams.z[i] + 0.5 + DZ[side] * 0.47;
-            double py = seams.y[i] + 0.005;
-            if (!engine.culler.visible(px, py, pz, config.maxDistance())
-                    || engine.random() >= config.intensity()) {
+            if (side == FALL) {
+                share -= spray(seams.x[i], seams.y[i], seams.z[i], share);
                 continue;
             }
-            int alpha = (int) Math.min(255, 210 * Math.max(1, config.intensity()));
+            if (!config.enabled() || engine.random() >= FOAM_RATE * config.intensity()) {
+                continue;
+            }
+            // Anywhere along the edge, just on the water side of it.
+            double along = engine.random() - 0.5;
+            double px = seams.x[i] + 0.5 + DX[side] * 0.47 + DZ[side] * along;
+            double pz = seams.z[i] + 0.5 + DZ[side] * 0.47 + DX[side] * along;
+            double py = seams.y[i] + 0.005 + engine.random() * 0.004;
+            if (!engine.culler.visible(px, py, pz, config.maxDistance())) {
+                continue;
+            }
+            int alpha = 150 + (int) (engine.random() * 90);
             share--;
-            engine.spawn(Priority.FOAM, Kind.FOAM, px, py, pz, -DX[side], 0, -DZ[side],
-                    alpha << 24 | 0xF4FBFF, PERIOD);
+            engine.spawn(Priority.FOAM, Kind.FOAM, px, py, pz,
+                    -DX[side], 0.08f + engine.random() * 0.22f, -DZ[side],
+                    alpha << 24 | 0xF4FBFF, 16 + (int) (engine.random() * 22));
         }
+    }
+
+    private int spray(int x, double y, int z, int share) {
+        if (!mist.enabled() || !engine.culler.visible(x + 0.5, y + 0.9, z + 0.5, mist.maxDistance())) {
+            return 0;
+        }
+        int used = Math.min(share, engine.count(1.5 * mist.intensity()));
+        for (int i = 0; i < used; i++) {
+            float dx = engine.random() - 0.5f, dz = engine.random() - 0.5f;
+            engine.spawn(Priority.FOAM, Kind.MIST, x + 0.5 + dx, y + 0.9 + engine.random() * 0.2, z + 0.5 + dz,
+                    dx * 0.1f, 0.03f + engine.random() * 0.05f, dz * 0.1f, 0x80EAF4FF,
+                    16 + (int) (engine.random() * 16));
+        }
+        return used;
     }
 
     private static final class Seams {

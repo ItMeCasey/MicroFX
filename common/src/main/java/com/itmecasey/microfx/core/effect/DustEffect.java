@@ -12,6 +12,11 @@ public final class DustEffect implements ClientMicroEffect {
     private static final int SLOTS = 2048;
     private static final int HISTORY = 3;
     private static final int COOLDOWN = 5;
+    /** Ticks between the little puffs of something walking. */
+    private static final int STRIDE = 4;
+    private static final double WALKING = 0.03;
+    /** The ground's color is mixed with this, or the dust vanishes into the ground it came from. */
+    private static final int PALE = 0xD8CBB0;
     /** Movement faster than this in one tick is a teleport. */
     private static final double TELEPORT = 4.0;
 
@@ -20,6 +25,7 @@ public final class DustEffect implements ClientMicroEffect {
     private final int[] ids = new int[SLOTS];
     private final long[] seen = new long[SLOTS];
     private final long[] quietUntil = new long[SLOTS];
+    private final long[] nextStride = new long[SLOTS];
     private final float[] vx = new float[SLOTS * HISTORY];
     private final float[] vz = new float[SLOTS * HISTORY];
     private final boolean[] airborne = new boolean[SLOTS];
@@ -58,6 +64,7 @@ public final class DustEffect implements ClientMicroEffect {
             Arrays.fill(vx, base, base + HISTORY, 0);
             Arrays.fill(vz, base, base + HISTORY, 0);
             quietUntil[slot] = 0;
+            nextStride[slot] = 0;
             airborne[slot] = false;
             fall[slot] = 0;
         }
@@ -89,23 +96,33 @@ public final class DustEffect implements ClientMicroEffect {
         fall[slot] = grounded ? 0 : (float) Math.max(0, -dy);
 
         boolean skid = grounded && best - speed >= config.minDeceleration();
-        if (!(skid || landed) || gameTime < quietUntil[slot]
-                || !engine.culler.visible(x, y, z, config.maxDistance())) {
+        boolean burst = (skid || landed) && gameTime >= quietUntil[slot];
+        boolean stride = !burst && grounded && speed > WALKING && gameTime >= nextStride[slot];
+        if (!(burst || stride) || !engine.culler.visible(x, y, z, config.maxDistance())) {
             return;
         }
-        quietUntil[slot] = gameTime + COOLDOWN;
-        int color = ground.getAsInt();
-        int puffs = engine.count((landed ? 4 : 2) * config.intensity());
+        if (burst) {
+            quietUntil[slot] = gameTime + COOLDOWN;
+        }
+        nextStride[slot] = gameTime + STRIDE;
+        int color = pale(ground.getAsInt());
+        int puffs = engine.count((landed ? 8 : burst ? 5 : 2) * config.intensity());
         for (int i = 0; i < puffs; i++) {
-            float sx = (engine.random() - 0.5f) * 0.04f;
-            float sz = (engine.random() - 0.5f) * 0.04f;
-            if (skid) {
+            float sx = (engine.random() - 0.5f) * 0.06f;
+            float sz = (engine.random() - 0.5f) * 0.06f;
+            if (burst && skid) {
                 sx -= (float) (bestX / best) * 0.05f;
                 sz -= (float) (bestZ / best) * 0.05f;
             }
             engine.spawn(Priority.DUST, Kind.DUST,
-                    x + (engine.random() - 0.5f) * 0.35, y + 0.04, z + (engine.random() - 0.5f) * 0.35,
-                    sx, 0.012f + engine.random() * 0.015f, sz, color, 10 + (int) (engine.random() * 6));
+                    x + (engine.random() - 0.5f) * 0.5, y + 0.06, z + (engine.random() - 0.5f) * 0.5,
+                    sx, 0.015f + engine.random() * 0.02f, sz, color, 14 + (int) (engine.random() * 9));
         }
+    }
+
+    private static int pale(int argb) {
+        int rb = ((argb & 0xFF00FF) + (PALE & 0xFF00FF)) >>> 1 & 0xFF00FF;
+        int g = ((argb & 0x00FF00) + (PALE & 0x00FF00)) >>> 1 & 0x00FF00;
+        return argb & 0xFF000000 | rb | g;
     }
 }

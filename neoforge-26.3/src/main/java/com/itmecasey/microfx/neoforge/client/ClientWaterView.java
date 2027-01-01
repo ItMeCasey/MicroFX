@@ -10,6 +10,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.material.FlowingFluid;
+import net.minecraft.world.level.material.FluidState;
 
 import java.util.function.Predicate;
 
@@ -43,6 +45,16 @@ final class ClientWaterView implements WaterView {
         }
         BlockState above = level().getBlockState(pos.set(x, y + 1, z));
         return above.getFluidState().isEmpty() && !above.isCollisionShapeFullBlock(level(), pos);
+    }
+
+    @Override
+    public boolean isFallBase(int x, int y, int z) {
+        FluidState fluid = level().getFluidState(pos.set(x, y, z));
+        if (!fluid.is(FluidTags.WATER) || fluid.isSource() || !fluid.getValue(FlowingFluid.FALLING)) {
+            return false;
+        }
+        BlockState below = level().getBlockState(pos.set(x, y - 1, z));
+        return below.getFluidState().isSource() || below.isCollisionShapeFullBlock(level(), pos);
     }
 
     @Override

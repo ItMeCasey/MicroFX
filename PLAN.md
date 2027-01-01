@@ -71,3 +71,9 @@ Subtle but clearly visible in normal play. Small pixel-sized quads. Dust matches
 - [ ] BEI, JEI, REI, EMI (whatever this Minecraft version and loader has), or "adds no items, blocks, fluids or recipes"
 - [ ] SMWTI or Jade, or "adds no blocks or entities"
 - [ ] ModJS global, then the KubeJS bridge and datapack JSON
+
+## Added after the first playtest (2027-01-01)
+
+- `cave_dust`: specks hanging in air with no sky light, sampled at random near the camera (16 blocks).
+- `waterfall_mist`: spray at the foot of falling water, found by the foam scan (48 blocks).
+- `water_foam` is small flecks washing out and back, not a line. `ground_dust` also puffs while walking, in a paler shade of the ground.

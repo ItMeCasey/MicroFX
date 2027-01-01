@@ -14,6 +14,7 @@ final class NativeConfig implements MicroFxConfig {
     private final Sparks sparks;
     private final Foam foam;
     private final Debris debris;
+    private final Module cave, mist;
 
     NativeConfig() {
         var b = BarelyCoreConfigs.builder(ModInfo.ID, BarelyCoreConfigs.Side.CLIENT, ModInfo.ID + "-client.toml");
@@ -43,6 +44,14 @@ final class NativeConfig implements MicroFxConfig {
         Shared x = new Shared(b, 28);
         Supplier<Double> bias = b.comment("How strongly break chips fly away from you.")
                 .define("velocityBias", 0.65, 0.0, 1.0);
+        b.pop();
+
+        b.push("cave_dust");
+        cave = new Shared(b, 16);
+        b.pop();
+
+        b.push("waterfall_mist");
+        mist = new Shared(b, 48);
         b.pop();
         b.register();
 
@@ -75,8 +84,10 @@ final class NativeConfig implements MicroFxConfig {
     public Sparks redstoneSparks() { return sparks; }
     public Foam waterFoam() { return foam; }
     public Debris directionalDebris() { return debris; }
+    public Module caveDust() { return cave; }
+    public Module waterfallMist() { return mist; }
 
-    /** The three settings every module has. */
+    /** The settings every module has. */
     private static class Shared implements Module {
         private final Supplier<Boolean> on;
         private final Supplier<Integer> distance;

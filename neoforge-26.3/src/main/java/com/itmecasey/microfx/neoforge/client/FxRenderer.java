@@ -24,7 +24,7 @@ import org.joml.Vector3fc;
 /** Draws the pool as small quads with vanilla's translucent particle pipeline, so shader packs treat them as particles. */
 final class FxRenderer {
     private static final int FULL_BRIGHT = 0xF000F0;
-    private static final float DUST_HALF = 0.045f, SPARK_HALF = 0.032f, FOAM_HALF_LENGTH = 0.36f, FOAM_HALF_WIDTH = 0.031f;
+    private static final float DUST_HALF = 0.06f, SPARK_HALF = 0.032f, FOAM_HALF = 0.028f, MIST_HALF = 0.09f, MOTE_HALF = 0.018f;
     private static final Priority[] ORDER = Priority.values();
 
     private final FxRuntime runtime;
@@ -81,18 +81,21 @@ final class FxRenderer {
                 if (kind == Kind.FOAM) {
                     fade = (float) Math.sin(Math.PI * Math.min(1, age));
                     float nx = pool.vx[slot], nz = pool.vz[slot];
-                    float surge = 0.045f * (1 - (float) Math.cos(Math.PI * 2 * age));
-                    cx += nx * surge;
-                    cz += nz * surge;
-                    float tx = -nz * FOAM_HALF_LENGTH, tz = nx * FOAM_HALF_LENGTH;
-                    float wx = nx * FOAM_HALF_WIDTH, wz = nz * FOAM_HALF_WIDTH;
-                    corner(base, cx - tx - wx, cy, cz - tz - wz);
-                    corner(base + 3, cx - tx + wx, cy, cz - tz + wz);
-                    corner(base + 6, cx + tx + wx, cy, cz + tz + wz);
-                    corner(base + 9, cx + tx - wx, cy, cz + tz - wz);
+                    // Out from the edge and back again.
+                    float wash = pool.vy[slot] * fade;
+                    cx += nx * wash;
+                    cz += nz * wash;
+                    float half = FOAM_HALF * (0.7f + 0.2f * (slot & 3));
+                    corner(base, cx - half, cy, cz - half);
+                    // Wound to face up.
+                    corner(base + 3, cx + half, cy, cz - half);
+                    corner(base + 6, cx + half, cy, cz + half);
+                    corner(base + 9, cx - half, cy, cz + half);
                 } else {
-                    fade = Math.min(1, 2 * (1 - age));
-                    float half = kind == Kind.SPARK ? SPARK_HALF : DUST_HALF;
+                    // Motes appear out of nowhere in front of you, so they ease in too.
+                    fade = kind == Kind.MOTE ? (float) Math.sin(Math.PI * Math.min(1, age)) : Math.min(1, 2 * (1 - age));
+                    float half = kind == Kind.SPARK ? SPARK_HALF : kind == Kind.MIST ? MIST_HALF
+                            : kind == Kind.MOTE ? MOTE_HALF : DUST_HALF;
                     float lx = left.x() * half, ly = left.y() * half, lz = left.z() * half;
                     float ux = up.x() * half, uy = up.y() * half, uz = up.z() * half;
                     corner(base, cx + lx - ux, cy + ly - uy, cz + lz - uz);

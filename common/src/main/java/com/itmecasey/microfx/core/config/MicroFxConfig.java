@@ -18,6 +18,10 @@ public interface MicroFxConfig {
 
     Debris directionalDebris();
 
+    Module caveDust();
+
+    Module waterfallMist();
+
     interface Module {
         boolean enabled();
 

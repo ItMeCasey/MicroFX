@@ -40,6 +40,14 @@ final class StubConfig implements MicroFxConfig {
         return new F();
     }
 
+    public Module caveDust() {
+        return new Base() { };
+    }
+
+    public Module waterfallMist() {
+        return new Base() { };
+    }
+
     public Debris directionalDebris() {
         class B extends Base implements Debris {
             public double velocityBias() { return bias; }

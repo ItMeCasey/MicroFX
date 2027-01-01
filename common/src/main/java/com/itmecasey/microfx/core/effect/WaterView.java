@@ -10,6 +10,11 @@ public interface WaterView {
 
     boolean isSolid(int blockX, int blockY, int blockZ);
 
+    /** The foot of a waterfall: falling water landing on a pool or on the ground. */
+    default boolean isFallBase(int blockX, int blockY, int blockZ) {
+        return false;
+    }
+
     /** Height of the water surface inside its block, 0 to 1. */
     double surfaceHeight(int blockX, int blockY, int blockZ);
 }

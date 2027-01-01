@@ -1,6 +1,7 @@
 package com.itmecasey.microfx.core;
 
 import com.itmecasey.microfx.core.cull.Culler;
+import com.itmecasey.microfx.core.effect.CaveDustEffect;
 import com.itmecasey.microfx.core.effect.ClientMicroEffect;
 import com.itmecasey.microfx.core.effect.DebrisBias;
 import com.itmecasey.microfx.core.effect.DustEffect;
@@ -104,22 +105,19 @@ class CoreTest {
     }
 
     @Test
-    void dustPuffsOnASharpStopOnly() {
+    void dustPuffsAtAStrideAndBurstsOnASharpStop() {
         FxEngine engine = new FxEngine(new StubConfig(), (x, y, z, r) -> true);
         DustEffect dust = new DustEffect(engine, new StubConfig().groundDust());
         ClientMicroEffect[] none = {};
-        for (int t = 1; t <= 10; t++) {
-            engine.tick(FxEngine.Detail.ALL, t, none);
-            double speed = t <= 5 ? 0.25 : Math.max(0, 0.25 - (t - 5) * 0.01);
-            dust.observe(7, t, 0, 0, 0, speed, 0, 0, true, false, () -> -1);
-        }
-        assertEquals(0, engine.pool.size(), "a gentle slowdown");
-        engine.tick(FxEngine.Detail.ALL, 11, none);
-        dust.observe(7, 11, 0, 0, 0, 0.25, 0, 0, true, false, () -> -1);
-        engine.tick(FxEngine.Detail.ALL, 12, none);
-        dust.observe(7, 12, 0, 0, 0, 0.0, 0, 0, true, false, () -> -1);
-        assertEquals(2, engine.pool.size());
-        assertTrue(engine.pool.vx[engine.pool.first(Priority.DUST)] < 0, "thrown against the movement");
+        engine.tick(FxEngine.Detail.ALL, 1, none);
+        dust.observe(7, 1, 0, 0, 0, 0.0, 0, 0, true, false, () -> -1);
+        assertEquals(0, engine.pool.size(), "standing still");
+        engine.tick(FxEngine.Detail.ALL, 2, none);
+        dust.observe(7, 2, 0, 0, 0, 0.25, 0, 0, true, false, () -> -1);
+        assertEquals(2, engine.pool.size(), "a stride");
+        engine.tick(FxEngine.Detail.ALL, 3, none);
+        dust.observe(7, 3, 0, 0, 0, 0.0, 0, 0, true, false, () -> -1);
+        assertEquals(7, engine.pool.size(), "and a sharp stop");
     }
 
     @Test
@@ -150,10 +148,10 @@ class CoreTest {
     };
 
     @Test
-    void foamFindsEverySeamAndStaysOnItsBeat() {
+    void foamFindsEverySeamAndShedsFlecks() {
         StubConfig config = new StubConfig();
         FxEngine engine = new FxEngine(config, (x, y, z, r) -> true);
-        FoamEffect foam = new FoamEffect(engine, config.waterFoam(), POND);
+        FoamEffect foam = new FoamEffect(engine, config.waterFoam(), config.waterfallMist(), POND);
         ClientMicroEffect[] modules = {foam};
         for (int t = 1; t <= 10; t++) {
             engine.tick(FxEngine.Detail.ALL, t, modules);
@@ -161,7 +159,7 @@ class CoreTest {
         assertEquals(12, foam.seams());
         for (int t = 11; t <= 60; t++) {
             engine.tick(FxEngine.Detail.ALL, t, modules);
-            assertTrue(engine.pool.size() <= 12, "one streak per seam");
+            assertTrue(engine.pool.size() <= 12 * 38, "no more than the longest life of flecks");
         }
         assertTrue(engine.pool.size() > 0);
     }
@@ -171,7 +169,7 @@ class CoreTest {
         StubConfig config = new StubConfig();
         config.interval = 1;
         FxEngine engine = new FxEngine(config, (x, y, z, r) -> true);
-        FoamEffect foam = new FoamEffect(engine, config.waterFoam(), POND, 5);
+        FoamEffect foam = new FoamEffect(engine, config.waterFoam(), config.waterfallMist(), POND, 5);
         engine.tick(FxEngine.Detail.ALL, 1, new ClientMicroEffect[] {foam});
         assertEquals(5, foam.seams());
         for (int i = 0; i < 4; i++) {
@@ -199,6 +197,19 @@ class CoreTest {
     }
 
     @Test
+    void caveDustStaysOutOfTheOpen() {
+        StubConfig config = new StubConfig();
+        FxEngine engine = new FxEngine(config, (x, y, z, r) -> true);
+        boolean[] cave = new boolean[1];
+        ClientMicroEffect[] modules = {new CaveDustEffect(engine, config.caveDust(), (x, y, z) -> cave[0])};
+        engine.tick(FxEngine.Detail.ALL, 1, modules);
+        assertEquals(0, engine.pool.size());
+        cave[0] = true;
+        engine.tick(FxEngine.Detail.ALL, 2, modules);
+        assertTrue(engine.pool.size() > 0);
+    }
+
+    @Test
     void debrisTurnsAwayAndKeepsItsSpeed() {
         double[] v = {-0.3, 0, 0};
         DebrisBias.apply(v, 1, 0, 0, -1, 0, 0, 1);
@@ -215,7 +226,7 @@ class CoreTest {
         FxEngine engine = new FxEngine(config, (x, y, z, r) -> true);
         DustEffect dust = new DustEffect(engine, config.groundDust());
         SparkEffect sparks = new SparkEffect(engine, config.redstoneSparks());
-        FoamEffect foam = new FoamEffect(engine, config.waterFoam(), POND);
+        FoamEffect foam = new FoamEffect(engine, config.waterFoam(), config.waterfallMist(), POND);
         ClientMicroEffect[] modules = {dust, sparks, foam};
         run(engine, dust, sparks, modules, 1, 2000);
         var bean = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();

@@ -2,6 +2,7 @@ package com.itmecasey.microfx.neoforge.client;
 
 import com.itmecasey.microfx.core.config.MicroFxConfig;
 import com.itmecasey.microfx.core.cull.ViewTest;
+import com.itmecasey.microfx.core.effect.CaveDustEffect;
 import com.itmecasey.microfx.core.effect.ClientMicroEffect;
 import com.itmecasey.microfx.core.effect.DebrisBias;
 import com.itmecasey.microfx.core.effect.DustEffect;
@@ -55,8 +56,9 @@ public final class FxRuntime implements ViewTest {
         this.engine = new FxEngine(config, this);
         this.dust = new DustEffect(engine, config.groundDust());
         this.sparks = new SparkEffect(engine, config.redstoneSparks());
-        this.foam = new FoamEffect(engine, config.waterFoam(), new ClientWaterView());
-        this.modules = new ClientMicroEffect[] {dust, sparks, foam};
+        this.foam = new FoamEffect(engine, config.waterFoam(), config.waterfallMist(), new ClientWaterView());
+        this.modules = new ClientMicroEffect[] {dust, sparks, foam,
+                new CaveDustEffect(engine, config.caveDust(), new ClientCaveView())};
     }
 
     public FxEngine engine() {
