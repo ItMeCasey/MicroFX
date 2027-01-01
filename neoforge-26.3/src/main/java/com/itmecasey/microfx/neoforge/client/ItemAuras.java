@@ -58,6 +58,10 @@ final class ItemAuras {
         return rarity == Rarity.UNCOMMON ? AuraStyle.UNCOMMON : rarity == Rarity.RARE ? AuraStyle.RARE : AuraStyle.EPIC;
     }
 
+    static boolean isLong(ItemStack stack) {
+        return AuraCatalog.isLong(BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath());
+    }
+
     static int tint(ItemStack stack) {
         PotionContents potion = stack.get(DataComponents.POTION_CONTENTS);
         return potion == null ? 0x80C0FF : potion.getColor() & 0xFFFFFF;

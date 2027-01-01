@@ -1,6 +1,10 @@
 package com.itmecasey.microfx.neoforge.client;
 
 import com.itmecasey.microfx.ModInfo;
+import org.joml.Vector3f;
+import org.joml.Matrix4f;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -64,6 +68,9 @@ final class FxRenderer {
     private final ItemAuras auras = new ItemAuras();
     private final Aura.Sample sample = new Aura.Sample();
     private final Letters world = new Letters();
+    private final Matrix4f held = new Matrix4f();
+    private final Vector3f point = new Vector3f();
+    private final ItemStackRenderState model = new ItemStackRenderState();
     /** One per hand: what is submitted is drawn later in the frame. */
     private final Letters[] hands = {new Letters(), new Letters()};
     private final Quads[] handSpecks = {new Quads(), new Quads()};
@@ -187,14 +194,30 @@ final class FxRenderer {
         int n = count(look);
         int tint = style == AuraStyle.POTION ? ItemAuras.tint(stack) : 0;
         double low = Math.min(look.minSize(), look.maxSize()), high = Math.max(look.minSize(), look.maxSize());
+        boolean longItem = entity instanceof LivingEntity && ItemAuras.isLong(stack);
+        float forwardX = 0, forwardZ = 0;
+        if (longItem) {
+            float yaw = (float) Math.toRadians(((LivingEntity) entity).yBodyRot);
+            forwardX = -Mth.sin(yaw);
+            forwardZ = Mth.cos(yaw);
+        }
         for (int i = 0; i < n && quads < MAX_QUADS; i++) {
             Aura.sample(style, i, n, time * (float) look.speed(), entity.getId(), tint, sample);
             if (sample.alpha <= 0.02f) {
                 continue;
             }
-            float cx = (float) (x - eye.x) + sample.x * spread;
-            float cy = (float) (y - eye.y) + sample.y * spread;
-            float cz = (float) (z - eye.z) + sample.z * spread;
+            float cx, cy, cz;
+            if (longItem) {
+                float along = (i + 0.5f) / n * 0.95f + sample.y * 0.04f;
+                float across = sample.x * spread * 0.35f;
+                cx = (float) (x - eye.x) + forwardX * along * 0.8f - forwardZ * across;
+                cy = (float) (y - eye.y) + along * 0.55f + sample.z * spread * 0.35f;
+                cz = (float) (z - eye.z) + forwardZ * along * 0.8f + forwardX * across;
+            } else {
+                cx = (float) (x - eye.x) + sample.x * spread;
+                cy = (float) (y - eye.y) + sample.y * spread;
+                cz = (float) (z - eye.z) + sample.z * spread;
+            }
             float half = (float) (low + sample.size * (high - low)) / 32;
             int argb = (int) (255 * Math.min(1, sample.alpha)) << 24 | sample.rgb;
             if (sample.letter >= 0) {
@@ -227,10 +250,11 @@ final class FxRenderer {
         Minecraft minecraft = Minecraft.getInstance();
         int index = event.getHand() == InteractionHand.MAIN_HAND ? 0 : 1;
         boolean rightSide = (index == 0) == (minecraft.player.getMainArm() == HumanoidArm.RIGHT);
-        float x = rightSide ? 0.5f : -0.5f;
-        float y = -0.38f - event.getEquipProgress() * 0.6f;
-        float z = -0.72f;
-        float spread = 0.15f * (float) Math.max(0.2, 2 - look.density());
+        float side = rightSide ? 1 : -1;
+        boolean block = isBlockModel(stack);
+        boolean longItem = !block && ItemAuras.isLong(stack);
+        pose(side, event.getSwingProgress(), event.getEquipProgress(), block);
+        float k = (float) Math.max(0.2, 2 - look.density());
         float time = (runtime.ticks() + event.getPartialTick() + index * 7) * (float) look.speed();
         int n = count(look);
         int tint = style == AuraStyle.POTION ? ItemAuras.tint(stack) : 0;
@@ -246,7 +270,19 @@ final class FxRenderer {
             }
             // Half size: this is much closer to the eye than anything in the world.
             float half = (float) (low + sample.size * (high - low)) / 64;
-            float cx = x + sample.x * spread, cy = y + sample.y * spread, cz = z + sample.z * spread * 0.6f;
+            // Where it is on the item, before the game's hand transforms.
+            if (block) {
+                point.set(sample.x * 0.7f * k, sample.y * 0.7f * k, sample.z * 0.7f * k);
+            } else if (longItem) {
+                // The tool sprite runs corner to corner: spread the particles from the grip to the tip.
+                float along = ((i + 0.5f) / n * 2 - 1) * 0.62f + sample.y * 0.08f;
+                float across = sample.x * 0.16f * k;
+                point.set((along + across) * 0.707f, (along - across) * 0.707f, sample.z * 0.16f * k);
+            } else {
+                point.set(sample.x * 0.42f * k, sample.y * 0.42f * k, sample.z * 0.25f * k);
+            }
+            held.transformPosition(point);
+            float cx = point.x, cy = point.y, cz = point.z;
             int argb = (int) (255 * Math.min(1, sample.alpha)) << 24 | sample.rgb;
             if (sample.letter >= 0) {
                 letters.add(sample.letter, cx, cy, cz, half, -1, 0, 0, 0, 1, 0, argb);
@@ -259,6 +295,37 @@ final class FxRenderer {
             event.getSubmitNodeCollector().submitCustomGeometry(pose, type, specks.draw);
         }
         letters.submit(event.getSubmitNodeCollector(), pose);
+    }
+
+    /**
+     * The game's own first-person transforms: the swing, the arm's place and the model's display transform (the values of
+     * vanilla's handheld, generated and block models).
+     */
+    private void pose(float side, float swing, float equip, boolean block) {
+        float root = Mth.sqrt(swing);
+        held.identity()
+                .translate(side * -0.4f * Mth.sin(root * Mth.PI), 0.2f * Mth.sin(root * Mth.TWO_PI),
+                        -0.2f * Mth.sin(swing * Mth.PI))
+                .translate(side * 0.56f, -0.52f - equip * 0.6f, -0.72f)
+                .rotateY(side * (45 - 20 * Mth.sin(swing * swing * Mth.PI)) * Mth.DEG_TO_RAD)
+                .rotateZ(side * -20 * Mth.sin(root * Mth.PI) * Mth.DEG_TO_RAD)
+                .rotateX(-80 * Mth.sin(root * Mth.PI) * Mth.DEG_TO_RAD)
+                .rotateY(side * -45 * Mth.DEG_TO_RAD);
+        if (block) {
+            held.rotateY(side * 45 * Mth.DEG_TO_RAD).scale(0.4f);
+        } else {
+            held.translate(side * 1.13f / 16, 3.2f / 16, 1.13f / 16)
+                    .rotateXYZ(0, side * -90 * Mth.DEG_TO_RAD, side * 25 * Mth.DEG_TO_RAD)
+                    .scale(0.68f);
+        }
+    }
+
+    /** Whether the item is drawn as a solid block rather than a flat picture. */
+    private boolean isBlockModel(ItemStack stack) {
+        Minecraft minecraft = Minecraft.getInstance();
+        minecraft.getItemModelResolver().updateForTopItem(model, stack, ItemDisplayContext.FIRST_PERSON_RIGHT_HAND,
+                minecraft.level, minecraft.player, 0);
+        return model.usesBlockLight();
     }
 
     /** Four corners of a square facing the viewer: left-bottom, left-top, right-top, right-bottom. */

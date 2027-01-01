@@ -38,6 +38,13 @@ public final class AuraCatalog {
         return namespace.equals("minecraft") ? ITEMS.get(path) : null;
     }
 
+    /** Held at an angle and much longer than wide, so particles have to run along it. */
+    public static boolean isLong(String path) {
+        return path.endsWith("_sword") || path.endsWith("_axe") || path.endsWith("_pickaxe") || path.endsWith("_shovel")
+                || path.endsWith("_hoe") || path.endsWith("_spear") || path.endsWith("_rod") || path.equals("mace")
+                || path.equals("trident") || path.equals("stick") || path.equals("bone");
+    }
+
     private AuraCatalog() {
     }
 }
