@@ -1,0 +1,10 @@
+{
+  "stage": "created",
+  "id": "microfx",
+  "name": "MicroFX",
+  "repo": "ItMeCasey/MicroFX",
+  "private": false,
+  "approved": "Yes, create it",
+  "module": "neoforge-26.3",
+  "core": true
+}
