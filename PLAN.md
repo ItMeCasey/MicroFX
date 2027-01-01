@@ -42,6 +42,12 @@ Port after the NeoForge 26.3 build is approved:
 
 Core effect modules, culling math and the pool stay loader-agnostic; hooks, render calls, events and config sit behind thin adapters.
 
+### Layout
+- `common/`: pure Java and the resources every build ships (lang, icon, textures).
+- `version-26/`: the Minecraft-facing client code, mixins and self test every 26.x loader compiles.
+- `version-<mc>/`: `VersionCompat`, the few calls that differ on that Minecraft version.
+- `<loader>-<mc>/`: entry point, frame, geometry and first-person hand hooks, mod metadata.
+
 ## Dependencies
 Barely Core (required). Nothing else. No public Java API (`maven_api`: false).
 

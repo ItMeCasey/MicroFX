@@ -24,3 +24,10 @@ Spend: none
 - [x] Shared CI installed and green (w:1)
 - [x] ModJS global and KubeJS support (w:3)
 - [ ] First beta on CurseForge (w:1)
+
+## Ports
+- [x] Shared 26.x client code and NeoForge 26.1.2, 26.2, 26.3 and 26.4 compile with tests passing (w:3)
+- [ ] NeoForge 26.1.2, 26.2 and 26.4 checked in game (w:1)
+- [ ] Forge 26.1.2, 26.2, 26.3 and 26.4 (w:3)
+- [ ] Fabric 26.1.2, 26.2, 26.3 and 26.4 (w:3)
+- [ ] NeoForge 1.21.1, Forge 1.20.1 and 1.21.1, Fabric 1.20.1 and 1.21.1 (w:5)

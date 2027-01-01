@@ -32,9 +32,14 @@ sourceSets {
     main {
         java.srcDir '../common/src/main/java'
         resources.srcDir '../common/src/main/resources'
+        // Minecraft-facing client code every 26.x loader shares.
+        java.srcDir '../version-26/src/main/java'
+        resources.srcDir '../version-26/src/main/resources'
+        // The few calls that differ on this Minecraft version.
+        java.srcDir '../version-26.3/src/main/java'
         // The headless self test only exists with -PdevTools; release jars never contain it.
         if (project.hasProperty('devTools')) {
-            java.srcDir 'src/dev/java'
+            java.srcDir '../version-26/src/dev/java'
         }
     }
     test {
